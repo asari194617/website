@@ -1,0 +1,39 @@
+#common-news h2 {
+    margin-top: 2.5em;
+    margin-bottom: 0.75em;
+    font-weight: 700;
+    font-size: 1.5rem;
+}
+
+#common-news h3 {
+    margin-top: 3em;
+    margin-bottom: 1em;
+    font-weight: 700;
+}
+
+#common-news h4 {
+    margin: 0.5em 0;
+    font-weight: 700;
+}
+
+#common-news {
+    line-height: 1.75em;
+    /* letter-spacing: 0.05em; */
+    padding: 0 1em;
+    max-width: 80em;
+    margin: 0 auto;
+}
+
+#common-news p {
+    font-weight: 400;
+}
+
+#common-news ul {
+    padding-inline-start: 20px;
+}
+
+#common-news img {
+    width: 100%;
+    border-radius: 1em;
+    border: var(--thin-border) 0.125em solid;
+}

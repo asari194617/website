@@ -20,7 +20,7 @@ class NewsController < ApplicationController
         html_content_with_include = include_content.gsub('{{content}}', html_content)
         html_content_with_include = html_content_with_include.gsub('{{title}}', yaml_hash["title"])
         html_content_with_include = html_content_with_include.gsub('{{description}}', yaml_hash["description"])
-        html_content_with_include = html_content_with_include.gsub('{{keywords}}', yaml_hash["keywords"])
+        html_content_with_include = html_content_with_include.gsub('{{tags}}', yaml_hash["tags"])
         html_content_with_include = html_content_with_include.gsub('{{image}}', yaml_hash["image"])
 
         render html: html_content_with_include.html_safe
