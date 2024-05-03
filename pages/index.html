@@ -1,82 +1,64 @@
 ---
 title: トップページ
 description: Asari-web.comのトップページ
-keywords: Asari
-image: /images/logo.jpg
-CommonParts: news
+tags: Asari
+image: /images/site-ogp.png
+CommonParts: page
 ---
 <!-- スライダーのコンテナ -->
 <div class="swiper">
     <!-- 必要に応じたwrapper -->
     <div class="swiper-wrapper">
         <!-- スライド -->
-        <div class="swiper-slide"><img src="/images/poster-syuto.png"></div>
-        <div class="swiper-slide"><img src="/images/poster-syuto.png"></div>
-        <div class="swiper-slide"><img src="/images/poster-syuto.png"></div>
+        <div class="swiper-slide">
+            <div class="slide-withtext" style="background: url(/images/poster-syuto.png); background-size: contain;">
+                <div>
+                    <h3>高専カンファレンスin首都に、運営として参画します</h3>
+                    <p>イベント運営として、事業を支援してまいります。</p>
+                </div>
+            </div>
+        </div>
+        <div class="swiper-slide"><img src="/images/site-ogp.png"></div>
+        <div class="swiper-slide">
+            <div class="slide-withtext" style="background: url(/images/site-ogp.png); background-size: contain;" onclick="location.href='/news/sample'">
+                <div>
+                    <h3>Webサイトをオープン</h3>
+                    <p>当サイトを公開。技術的な難点などを、ブログ形式で紹介します。</p>
+                </div>
+            </div>
+        </div>
     </div>
+    <!-- If we need pagination -->
+    <div class="swiper-pagination"></div>
+</div>
 </div>
 <script>
     const swiper = new Swiper('.swiper', {
         // Optional parameters
-        direction: 'vertical',
         loop: true,
+        autoHeight: false,
+        spaceBetween: 20,
 
-        // If we need pagination
-        pagination: {
-            el: '.swiper-pagination',
+        slidesPerView: 1,
+        centeredSlides: true,
+        grabCursor: true,
+        slideToClickedSlide: true,
+
+        autoplay: {
+            delay: 5000,
         },
 
-        // Navigation arrows
-        navigation: {
-            nextEl: '.swiper-button-next',
-            prevEl: '.swiper-button-prev',
-        },
-
-        // And if we need scrollbar
-        scrollbar: {
-            el: '.swiper-scrollbar',
-        },
+        breakpoints: {
+            985: {
+                slidesPerView: 2.2,
+            }
+        }
     });
 </script>
 <div class="default-div">
     <h2>News</h2>
     <div class="cards">
-        <a class="card">
-            <img src="/images/poster-syuto.png">
-            <div class="card-metas">
-                <div>プレスリリース</div>
-                <p>2024.04.27</p>
-            </div>
-            <h3>高専カンファレンス in 首都に運営メンバーとして参画</h3>
-            <div class="tags">
-                <div class="tag">イベント</div>
-                <div class="tag">宣伝</div>
-            </div>
-        </a>
-        <a class="card">
-            <img src="/images/site-ogp.png">
-            <div class="card-metas">
-                <div>プレスリリース</div>
-                <p>2024.04.27</p>
-            </div>
-            <h3>動画、ポスター、資料作成のご依頼を受け付けています</h3>
-            <div class="tags">
-                <div class="tag">イベント</div>
-                <div class="tag">宣伝</div>
-            </div>
-        </a>
-        <a class="card">
-            <img src="/images/poster-syuto.png">
-            <div class="card-metas">
-                <div>プレスリリース</div>
-                <p>2024.04.27</p>
-            </div>
-            <h3>高専カンファレンス in 首都に運営メンバーとして参画</h3>
-            <div class="tags">
-                <div class="tag">イベント</div>
-                <div class="tag">宣伝</div>
-            </div>
-        </a>
+        {{news}}
     </div>
     <div class="more-button-par">
         <a href="/news" class="more-button">
@@ -86,6 +68,42 @@ CommonParts: news
             </div>
         </a>
     </div>
-
 </div>
-{{news}}
+
+<div id="services" class="default-div">
+    <h2>Services</h2>
+    <div class="cards">
+        <img src="/images/Group 19.png" style="width: 100%;">
+    </div>
+    <div class="more-button-par">
+        <a href="/news" class="more-button">
+            <div>
+                <span>サービス一覧</span>
+                <img src="icons/chevron_right_FILL0_wght200_GRAD0_opsz24.svg">
+            </div>
+        </a>
+    </div>
+</div>
+
+<div id="under-links" class="default-div">
+    <div class="ul-button-par">
+        <a href="/contact" class="ul-button">
+            <div>
+                <span>お問い合わせ</span>
+                <div class="img-par">
+                    <img src="icons/arrow_forward_FILL0_wght200_GRAD0_opsz24.svg">
+                </div>
+            </div>
+        </a>
+    </div>
+    <div class="ul-button-par">
+        <a href="/privacy-policy" class="ul-button">
+            <div>
+                <span>プライバシーポリシー</span>
+                <div class="img-par">
+                    <img src="icons/arrow_forward_FILL0_wght200_GRAD0_opsz24.svg">
+                </div>
+            </div>
+        </a>
+    </div>
+</div>

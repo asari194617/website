@@ -1,44 +1,4 @@
-<!DOCTYPE html>
-<html lang="ja">
-
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{title}} | asari-web.com</title>
-    <meta property="og:title" content="{{title}} | asari-web.com">
-    <meta property="og:type" content="website">
-    <meta property="og:url" content="https://asari-web.com/">
-    <meta property="og:site_name" content="asari-web.com">
-    <meta property="og:description" content="{{description}}">
-    <meta property="og:image" content="{{image}}">
-    <meta name="keywords" content="asari-web.com, 紹介サイト, {{tags}}">
-    <meta name="description" content="{{description}}">
-    <link rel="canonical" href="{{url}}" />
-    <link rel="stylesheet" href="/css/main.css">
-    <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:site" content="@tomohiroasari" />
-    <meta name="twitter:title" content="asari-web.com" />
-    <meta name="twitter:description" content="ホームページ" />
-    <meta name="twitter:image" content="/img/for-twitter.png" />
-</head>
-
-<body>
-    <header>
-        <h1>ニュース - {{title}}</h1>
-        <nav>
-            <ul>
-                <li><a href="/">トップページ</a></li>
-                <li><a href="/about">自己紹介</a></li>
-                <li><a href="/contact">お問い合わせ</a></li>
-            </ul>
-        </nav>
-    </header>
-    <main>
-        {{content}}
-    </main>
-    <footer>
-        <p>&copy; 2024 asari-web.com</p>
-    </footer>
-</body>
-
-</html>
+<link rel="stylesheet" type="text/css" href="/css/news.css">
+<div id="common-news">
+    {{content}}
+</div>

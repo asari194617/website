@@ -22,6 +22,9 @@
     <meta name="twitter:image" content="/img/for-twitter.png" />
     <link rel="stylesheet" href="https://unpkg.com/swiper@7/swiper-bundle.min.css" />
     <script src="https://unpkg.com/swiper@7/swiper-bundle.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@100..900&display=swap" rel="stylesheet">
 </head>
 
 <body>
@@ -34,6 +37,7 @@
             <nav>
                 <ul>
                     <li><a href="/about">自己紹介</a></li>
+                    <li><a href="/tech">技術情報</a></li>
                     <li><a href="/service">サービス</a></li>
                     <li><a href="/news">ニュース</a></li>
                     <li><a href="/contact">お問い合わせ</a></li>
@@ -48,24 +52,7 @@
     <footer>
         <div>
             <div id="footer-left">
-                <div id="footer-news">
-                    <div id="footer-news-left">
-                        <img src="/images/poster-syuto.png" alt="news">
-                        <div id="footer-news-meta">
-                            <div>プレスリリース</div>
-                            <span>2024.04.27</span>
-                        </div>
-                    </div>
-                    <div id="footer-news-right">
-                        <div id="footer-news-title">
-                            <h3>高専カンファレンス in 首都に運営メンバーとして参画</h3>
-                        </div>
-                        <div id="footer-tags" class="tags">
-                            <div class="tag">イベント</div>
-                            <div class="tag">宣伝</div>
-                        </div>
-                    </div>
-                </div>
+                {{footer-news}}
                 <a href="/" id="footer-left-child">
                     <img src="/images/logo.svg" alt="asari-web.com">
                     <h1>asari-web.com</h1>

@@ -1,40 +1,142 @@
 # app/controllers/pages_controller.rb
 
+require "redcarpet"
+
 class PagesController < ApplicationController
     def show
         pathname = params[:path]
+        footer_news = ""
         
         if (pathname == "") || (pathname == nil)
             pathname = "index"
         end
-        # logger.debug("pathname:" + params[:path])
-        # logger.debug("pathname:" + pathname)
-        file_path = Rails.root.join('pages', (pathname + ".html"))
-        include_file_path = Rails.root.join('include', 'page.html')
+
+        if ((pathname.split('/'))[0] == "news") || ((pathname.split('/'))[1] != nil)
+            extension = ".md"
+            file_path = Rails.root.join(pathname + extension)
+        else
+            extension = ".html"
+            file_path = Rails.root.join('pages', (pathname + extension))
+        end
+        
+        
+        logger.info("file_path:")
+        logger.info(file_path)
 
         if File.exist?(file_path) && !File.directory?(file_path)
+            processed_news = ""
             file_content = File.read(file_path)
             yaml_data = file_content.match(/---(.*?)---/m)[1]
             html_content = file_content.sub(/---(.*?)---/m, "")
             yaml_hash = YAML.safe_load(yaml_data)
 
-            # include ファイルの読み込み
-            include_content = File.read(include_file_path)
+            #ニュースの場合、mdをhtmlに変換
+            if ((pathname.split('/'))[0] == "news") || ((pathname.split('/'))[1] != nil)
+                markdown = Redcarpet::Markdown.new(Redcarpet::Render::HTML)
+                html_content = markdown.render(html_content)
+            end
+            
 
-            # 最新のニュースのタイトルを取得
+            #n段階共通パーツに対応するための処理
+            if yaml_hash["CommonParts"] != nil
+                commonpartslist = (yaml_hash["CommonParts"].gsub(" ", "")).split('|')
+            else
+                commonpartslist = []
+            end
+
+            basehtml = html_content
+            num = 0
+            (commonpartslist.size).times do
+                partsname = commonpartslist[commonpartslist.size - num - 1]
+                commonparts = File.read(Rails.root.join('include', (partsname + ".html")))
+                basehtml = commonparts.gsub("{{content}}", basehtml)
+                num += 1
+            end
+
+            # ニュース
+            num = 0
+            news_cards = ""
             latest_news_titles = latest_news_titles_action
+            if latest_news_titles.size != 0
+                (latest_news_titles.size).times do
+                    latest_news_title = latest_news_titles[latest_news_titles.size - num - 1]
+                    news_parts = File.read(Rails.root.join('include', 'parts', 'news-card.html'))
+                    processed_news = news_parts.gsub('{{title}}', latest_news_title["title"])
+                    processed_news = processed_news.gsub('{{image}}', latest_news_title["image"])
+                    processed_news = processed_news.gsub('{{topics}}', latest_news_title["topics"])
+                    processed_news = processed_news.gsub('{{date}}', latest_news_title["date"])
+                    processed_news = processed_news.gsub('{{link}}', ("/news/" + latest_news_title["link"]))
+                    num += 1
+
+                    if latest_news_title["tags"] != nil
+                        tags = (latest_news_title["tags"].gsub(" ", "")).split(',')
+                    else
+                        tags = []
+                    end
+
+                    # タグを処理
+                    tags_html = ""
+                    tag_num = 0
+                    (tags.size).times do
+                        tag = tags[tags.size - tag_num - 1]
+                        logger.info("tag:" + tag)
+                        base_tags_html = '<div class="tag">{{tag}}</div>'
+                        tag_html = base_tags_html.gsub('{{tag}}', tag)
+                        tag_num += 1
+                        tags_html = tags_html + tag_html
+                    end
+
+                    processed_news = processed_news.gsub('{{tags}}', tags_html)
+                    news_cards = processed_news + news_cards
+                end
+                
+            end
+
+            # フッターニュース
+            num = 0
+            latest_news_title = latest_news_titles_action[0]
+            news_parts = File.read(Rails.root.join('include', 'parts', 'footer-news.html'))
+            processed_news = news_parts.gsub('{{title}}', latest_news_title["title"])
+            processed_news = processed_news.gsub('{{image}}', latest_news_title["image"])
+            processed_news = processed_news.gsub('{{topics}}', latest_news_title["topics"])
+            processed_news = processed_news.gsub('{{date}}', latest_news_title["date"])
+            processed_news = processed_news.gsub('{{link}}', ("/news/" + latest_news_title["link"]))
+            num += 1
+
+            if latest_news_title["tags"] != nil
+                tags = (latest_news_title["tags"].gsub(" ", "")).split(',')
+            else
+                tags = []
+            end
+
+            # タグを処理
+            tags_html = ""
+            tag_num = 0
+            (tags.size).times do
+                tag = tags[tags.size - tag_num - 1]
+                base_tags_html = '<div class="tag">{{tag}}</div>'
+                tag_html = base_tags_html.gsub('{{tag}}', tag)
+                tag_num += 1
+                tags_html = tags_html + tag_html
+            end
+
+            footer_news = processed_news.gsub('{{tags}}', tags_html)
+
+            # かつてあった場所
 
             # {{content}} などをリクエストされたページの HTML に置き換える
-            html_content_with_include = include_content.gsub('{{content}}', html_content)
+            html_content_with_include = basehtml.gsub('{{content}}', html_content)
             html_content_with_include = html_content_with_include.gsub('{{title}}', yaml_hash["title"])
             html_content_with_include = html_content_with_include.gsub('{{description}}', yaml_hash["description"])
-            html_content_with_include = html_content_with_include.gsub('{{keywords}}', yaml_hash["keywords"])
+            html_content_with_include = html_content_with_include.gsub('{{tags}}', yaml_hash["tags"])
             html_content_with_include = html_content_with_include.gsub('{{image}}', yaml_hash["image"])
-            html_content_with_include = html_content_with_include.gsub('{{news}}', latest_news_titles.to_json)
+            html_content_with_include = html_content_with_include.gsub('{{news}}', news_cards)
+            html_content_with_include = html_content_with_include.gsub('{{footer-news}}', footer_news)
 
             render html: html_content_with_include.html_safe
         else
-            render plain: "File not found", status: :not_found
+            error_page = File.read(Rails.root.join("modules", "404.html"))
+            render html: error_page.html_safe, status: :not_found
         end
     end
 
@@ -48,9 +150,14 @@ class PagesController < ApplicationController
             file_content = File.read(file)
             yaml_data = file_content.match(/---(.*?)---/m)[1]
             yaml_hash = YAML.safe_load(yaml_data)
-            yaml_hash['title']
+            file = (file.split('/')).last
+            yaml_hash.store("link",file)
+            yaml_hash
         end
     
+        logger.info("latest_titles:")
+        logger.info(latest_titles)
+        logger.info("--latest_titles--")
         latest_titles
     end
 end
