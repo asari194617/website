@@ -48,6 +48,13 @@
     color: var(--theme-color);
 }
 
+#cn-news-content blockquote {
+    margin: 1em 0;
+    padding: 0.5em 1em;
+    border-left: var(--blockquote-color) 0.25em solid;
+    background-color: var(--card-background-color);
+}
+
 #cn-news-title {
     padding: 1.5em 0;
     border-top: var(--text-color) 0.0625em solid;
