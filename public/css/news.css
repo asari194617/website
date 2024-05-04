@@ -1,17 +1,22 @@
-#common-news h2 {
+#cn-news-content h1 {
+    margin-top: 2em;
+    margin-bottom: 2em;
+}
+
+#cn-news-content h2 {
     margin-top: 2.5em;
     margin-bottom: 0.75em;
     font-weight: 700;
     font-size: 1.5rem;
 }
 
-#common-news h3 {
+#cn-news-content h3 {
     margin-top: 3em;
     margin-bottom: 1em;
     font-weight: 700;
 }
 
-#common-news h4 {
+#cn-news-content h4 {
     margin: 0.5em 0;
     font-weight: 700;
 }
@@ -28,12 +33,31 @@
     font-weight: 400;
 }
 
-#common-news ul {
+#cn-news-content ul {
     padding-inline-start: 20px;
 }
 
-#common-news img {
+#cn-news-content img {
     width: 100%;
     border-radius: 1em;
     border: var(--thin-border) 0.125em solid;
+}
+
+#cn-news-content a,
+#cn-news-content a:visited {
+    color: var(--theme-color);
+}
+
+#cn-news-title {
+    padding: 1.5em 0;
+    border-top: var(--text-color) 0.0625em solid;
+    border-bottom: var(--text-color) 0.0625em solid;
+    line-height: 2.5em;
+    margin-top: 1.5em;
+    margin-bottom: 3em;
+}
+
+.news-description {
+    margin: 1em 0;
+    font-size: 1.25em;
 }

@@ -29,21 +29,49 @@
 
 <body>
     <header>
-        <a href="/" id="header-left">
-            <img src="/images/logo.svg" alt="asari-web.com" id="header-logo">
-            <h1>asari-web.com</h1>
-        </a>
-        <div id="header-right">
-            <nav>
-                <ul>
-                    <li><a href="/about">自己紹介</a></li>
-                    <li><a href="/tech">技術情報</a></li>
-                    <li><a href="/service">サービス</a></li>
-                    <li><a href="/news">ニュース</a></li>
-                    <li><a href="/contact">お問い合わせ</a></li>
-                </ul>
-            </nav>
+        <div id="default-header">
+            <a href="/" id="header-left">
+                <img src="/images/logo.svg" alt="asari-web.com" id="header-logo">
+                <h1>asari-web.com</h1>
+            </a>
+            <div id="header-right">
+                <nav>
+                    <ul>
+                        <li><a href="/about">自己紹介</a></li>
+                        <li><a href="/tech">技術情報</a></li>
+                        <li><a href="/service">サービス</a></li>
+                        <li><a href="/news">ニュース</a></li>
+                        <li><a href="/contact">お問い合わせ</a></li>
+                    </ul>
+                </nav>
+                <div id="hamburger-menu">
+                    <img src="/icons/menu_FILL0_wght200_GRAD0_opsz24 (3).svg" onclick="hb_clicked()">
+                </div>
+            </div>
         </div>
+        <div id="hb-menu-nav">
+            <a href="/about" class="hb-link">
+                <p>自己紹介</p>
+                <img src="/icons/arrow_forward_FILL0_wght200_GRAD0_opsz24.svg" />
+            </a>
+            <a href="/tech" class="hb-link">
+                <p>技術情報</p>
+                <img src="/icons/arrow_forward_FILL0_wght200_GRAD0_opsz24.svg" />
+            </a>
+            <a href="/service" class="hb-link">
+                <p>サービス</p>
+                <img src="/icons/arrow_forward_FILL0_wght200_GRAD0_opsz24.svg" />
+            </a>
+            <a href="/news" class="hb-link">
+                <p>ニュース</p>
+                <img src="/icons/arrow_forward_FILL0_wght200_GRAD0_opsz24.svg" />
+            </a>
+            <a href="/contact" class="hb-link">
+                <p>お問い合わせ</p>
+                <img src="/icons/arrow_forward_FILL0_wght200_GRAD0_opsz24.svg" />
+            </a>
+        </div>
+        <script src="/scripts/hamburger.js"></script>
     </header>
     <main>
         {{content}}
@@ -66,7 +94,7 @@
                         <li><a href="/service">サービス</a></li>
                         <li><a href="/news">ニュース</a></li>
                         <li><a href="/contact">お問い合わせ</a></li>
-                        <li><a href="/policy">規約・ポリシー</a></li>
+                        <li><a href="/rules">規約・ポリシー</a></li>
                     </ul>
                 </nav>
             </div>
