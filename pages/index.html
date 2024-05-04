@@ -11,21 +11,21 @@ CommonParts: page
     <div class="swiper-wrapper">
         <!-- スライド -->
         <div class="swiper-slide">
-            <div class="slide-withtext" style="background: url(/images/poster-syuto.png); background-size: contain;">
+            <a class="slide-withtext" style="background: url(/images/kosenconf-gunma.png); background-size: contain;" href="/news/participation-conf-gunma.md">
                 <div>
-                    <h3>高専カンファレンスin首都に、運営として参画します</h3>
+                    <h3>高専カンファレンスinぐんまに、運営として参画します</h3>
                     <p>イベント運営として、事業を支援してまいります。</p>
                 </div>
-            </div>
+            </a>
         </div>
         <div class="swiper-slide"><img src="/images/site-ogp.png"></div>
         <div class="swiper-slide">
-            <div class="slide-withtext" style="background: url(/images/site-ogp.png); background-size: contain;" onclick="location.href='/news/sample'">
+            <a class="slide-withtext" style="background: url(/images/site-ogp.png); background-size: contain;" href="/news/site-open.md">
                 <div>
                     <h3>Webサイトをオープン</h3>
                     <p>当サイトを公開。技術的な難点などを、ブログ形式で紹介します。</p>
                 </div>
-            </div>
+            </a>
         </div>
     </div>
     <!-- If we need pagination -->
@@ -72,11 +72,12 @@ CommonParts: page
 
 <div id="services" class="default-div">
     <h2>Services</h2>
-    <div class="cards">
-        <img src="/images/Group 19.png" style="width: 100%;">
+    <div class="services-image">
+        <img src="/images/Group 19.png" id="service-image-large">
+        <img src="/images/Services-min.png" id="service-image-small">
     </div>
     <div class="more-button-par">
-        <a href="/news" class="more-button">
+        <a href="/service" class="more-button">
             <div>
                 <span>サービス一覧</span>
                 <img src="icons/chevron_right_FILL0_wght200_GRAD0_opsz24.svg">
@@ -97,7 +98,7 @@ CommonParts: page
         </a>
     </div>
     <div class="ul-button-par">
-        <a href="/privacy-policy" class="ul-button">
+        <a href="/rules/privacy-policy" class="ul-button">
             <div>
                 <span>プライバシーポリシー</span>
                 <div class="img-par">
