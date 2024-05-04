@@ -3,7 +3,7 @@ title: 高専カンファレンス in ぐんまに運営として参画します
 description: イベント運営として、事業を支援してまいります。
 topics: ニュースリリース
 tags: ぐんま, 高専, カンファ
-image: /images/kosenconf-gunma.png
+image: /images/kosenconf-gunma-min.png
 displayslider: true
 date: 2024.5.4
 CommonParts: page | news
