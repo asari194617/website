@@ -12,7 +12,7 @@ asari-web.comでは、[実家から毒キノコ](https://twitter.com/homekinoko)
 
 ## 各高専の現役生が参加するイベント
 
-![ogp](/images/kosenconf-gunma.png "ogp")
+![ogp](/images/kosenconf-gunma-min.png "ogp")
 
 「高専カンファレンス」とは、その名称を用いて行われる、高等専門学校および高専生をテーマとする、勉強会をはじめとした各種活動（以下、「個別の活動」と言う）の総称、およびその集合体（以下、「コミュニティ」と言う）の名称のことを言います。（[公式サイト](https://kosenconf.jp)より引用）
 
