@@ -6,12 +6,13 @@ class PagesController < ApplicationController
     def show
         pathname = params[:path]
         footer_news = ""
+        news_parts = ""
         
         if (pathname == "") || (pathname == nil)
             pathname = "index"
         end
 
-        if ((pathname.split('/'))[0] == "news") || ((pathname.split('/'))[1] != nil)
+        if ((pathname.split('/'))[0] == "news") && ((pathname.split('/'))[1] != nil)
             extension = ".md"
             file_path = Rails.root.join(pathname + extension)
         else
@@ -57,6 +58,7 @@ class PagesController < ApplicationController
             num = 0
             news_cards = ""
             latest_news_titles = latest_news_titles_action
+            latest_news_title = ""
             if latest_news_titles.size != 0
                 (latest_news_titles.size).times do
                     latest_news_title = latest_news_titles[latest_news_titles.size - num - 1]
@@ -90,6 +92,46 @@ class PagesController < ApplicationController
                     news_cards = processed_news + news_cards
                 end
                 
+            end
+
+            all_news_cards = ""
+            # /news/だった場合のみニュースをすべて抽出
+            if ((pathname.split('/'))[0] == "news") && ((pathname.split('/'))[1] == nil)
+                num = 0
+                news_titles = latest_news_all_action
+                news_title = ""
+                if news_titles.size != 0
+                    (news_titles.size).times do
+                        news_title = news_titles[news_titles.size - num - 1]
+                        processed_news = news_parts.gsub('{{title}}', news_title["title"])
+                        processed_news = processed_news.gsub('{{image}}', news_title["image"])
+                        processed_news = processed_news.gsub('{{topics}}', news_title["topics"])
+                        processed_news = processed_news.gsub('{{date}}', news_title["date"])
+                        processed_news = processed_news.gsub('{{link}}', ("/news/" + news_title["link"]))
+                        num += 1
+
+                        if news_title["tags"] != nil
+                            tags = (news_title["tags"].gsub(" ", "")).split(',')
+                        else
+                            tags = []
+                        end
+
+                        # タグを処理
+                        tags_html = ""
+                        tag_num = 0
+                        (tags.size).times do
+                            tag = tags[tags.size - tag_num - 1]
+                            logger.info("tag:" + tag)
+                            base_tags_html = '<div class="tag">{{tag}}</div>'
+                            tag_html = base_tags_html.gsub('{{tag}}', tag)
+                            tag_num += 1
+                            tags_html = tags_html + tag_html
+                        end
+
+                        processed_news = processed_news.gsub('{{tags}}', tags_html)
+                        all_news_cards = processed_news + all_news_cards
+                    end
+                end
             end
 
             # フッターニュース
@@ -132,6 +174,16 @@ class PagesController < ApplicationController
             html_content_with_include = html_content_with_include.gsub('{{image}}', yaml_hash["image"])
             html_content_with_include = html_content_with_include.gsub('{{news}}', news_cards)
             html_content_with_include = html_content_with_include.gsub('{{footer-news}}', footer_news)
+            # /news/配下だった場合のみ追加のYAMLをリプレイス
+            if ((pathname.split('/'))[0] == "news") && ((pathname.split('/'))[1] != nil)
+                html_content_with_include = html_content_with_include.gsub('{{topics}}', latest_news_title["topics"])
+                html_content_with_include = html_content_with_include.gsub('{{date}}', latest_news_title["date"])
+            end
+            # /news/だった場合のみ追加のリプレイス
+            if ((pathname.split('/'))[0] == "news") && ((pathname.split('/'))[1] == nil)
+                logger.info("all_news_cards:" + all_news_cards)
+                html_content_with_include = html_content_with_include.gsub('{{news-list}}', all_news_cards)
+            end
 
             render html: html_content_with_include.html_safe
         else
@@ -159,5 +211,22 @@ class PagesController < ApplicationController
         logger.info(latest_titles)
         logger.info("--latest_titles--")
         latest_titles
+    end
+
+    def latest_news_all_action
+        news_directory = Rails.root.join('news')
+        files = Dir.glob(File.join(news_directory, '*.md')).select { |file| File.file?(file) }
+    
+        # ファイルの作成日時で降順にソートして、配列に格納する
+        latest_files = files.map do |file|
+            file_content = File.read(file)
+            yaml_data = file_content.match(/---(.*?)---/m)[1]
+            yaml_hash = YAML.safe_load(yaml_data)
+            file = (file.split('/')).last
+            yaml_hash.store("link",file)
+            yaml_hash
+        end
+        
+        latest_files
     end
 end
