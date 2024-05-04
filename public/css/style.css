@@ -13,6 +13,8 @@
     --theme-color: #1155cc;
     --footer-background-color: #202020;
     --footer-background-thin: #595959;
+    --blockquote-color: #d3d3d3;
+    --sub-text-color: #5c5c5c;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -26,6 +28,8 @@
         --theme-color: #4d7fd4;
         --footer-background-color: #202020;
         --footer-background-thin: #595959;
+        --blockquote-color: #d3d3d3;
+        --sub-text-color: #e1e1e1;
     }
 }
 
@@ -647,29 +651,8 @@ footer>div>div {
     gap: 2em;
 }
 
-.services-image>img {
-    width: 100%;
-    margin-bottom: 1em;
-}
-
-@media (max-width: 899px) {
-    #service-image-large {
-        display: none;
-    }
-    
-    #service-image-small {
-        display: block;
-    }
-}
-
-@media (min-width: 900px) {
-    #service-image-large {
-        display: block;
-    }
-    
-    #service-image-small {
-        display: none;
-    }
+#services-list {
+    margin-top: 1em;
 }
 
 .service {
@@ -702,4 +685,84 @@ footer>div>div {
 .block {
     display: block !important;
     height: calc(100vh - 5em) !important;
+}
+
+#services-object {
+    position: relative;
+    gap: 1em;
+    flex-wrap: wrap;
+}
+
+#services-object-image {
+    width: 100%;
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: 16;
+}
+
+#services-cards {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: flex;
+    gap: 2em;
+    flex-wrap: wrap;
+    height: fit-content;
+}
+
+.services-card {
+    width: calc(((100% - 4em) / 3) - 4em);
+    background-color: var(--card-background-color);
+    border-radius: 2em;
+    padding: 2em;
+    padding-top: 0;
+}
+
+.services-card h3 {
+    margin-top: 1.5em;
+    margin-bottom: 0;
+    font-weight: 500;
+}
+
+.services-card p {
+    margin-bottom: 2em;
+    color: var(--sub-text-color);
+    font-size: 0.75em;
+}
+
+@media (max-width: 999px) {
+    #services-object {
+        position: unset;
+        height: fit-content !important;
+    }
+
+    #services-object-image {
+        position: unset;
+    }
+
+    #services-cards {
+        position: unset;
+        display: block;
+        margin-top: 1.25em;
+    }
+
+    .services-card {
+        width: calc(100% - 4.125em);
+        padding-top: 2em;
+        margin-bottom: 1em;
+        border: var(--thin-border) 0.0625em solid;
+    }
+
+    .services-card h3 {
+        margin-top: 0;
+    }
+
+    .spacer {
+        display: none;
+    }
+}
+
+.margin-bottom-1em {
+    margin-bottom: 1em;
 }

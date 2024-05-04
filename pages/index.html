@@ -72,10 +72,40 @@ CommonParts: page
 
 <div id="services" class="default-div">
     <h2>Services</h2>
-    <div class="services-image">
-        <img src="/images/Group 19.png" id="service-image-large">
-        <img src="/images/Services-min.png" id="service-image-small">
+    <div id="services-object">
+        <img src="/images/Services-large.png" id="services-object-image">
+        <div id="services-cards">
+            <!-- 下の要素にflex-direction:columnを適用した上でalign-items:flex-endに -->
+            <div class="services-card">
+                <div class="spacer"></div>
+                <h3>Kikicirasu</h3>
+                <p>学級向け支援ツールの開発からリリースまで、共同事業を完遂</p>
+                <div class="tags">
+                    <div class="tag">学級支援</div>
+                    <div class="tag">生活</div>
+                </div>
+            </div>
+            <div class="services-card">
+                <div class="spacer"></div>
+                <h3>デザイン</h3>
+                <p>ポスター、資料、映像、Webなど、幅広くデザインを手掛けています。（イラスト作成は対応していません）</p>
+                <div class="tags">
+                    <div class="tag">依頼型</div>
+                    <div class="tag">デジタル</div>
+                </div>
+            </div>
+            <div class="services-card">
+                <div class="spacer"></div>
+                <h3>Web開発</h3>
+                <p>ご依頼に応じたWebサイトのデザインから実装まで、ワンストップで提供します。</p>
+                <div class="tags">
+                    <div class="tag">システム開発</div>
+                    <div class="tag">設計</div>
+                </div>
+            </div>
+        </div>
     </div>
+    <script src="/scripts/calclength.js"></script>
     <div class="more-button-par">
         <a href="/service" class="more-button">
             <div>
