@@ -1,3 +1,4 @@
+// closeボタン実装、padding修正
 isopenhb = false;
 
 document.addEventListener('DOMContentLoaded',
