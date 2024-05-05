@@ -144,7 +144,8 @@ header {
 }
 
 @media (prefers-color-scheme: dark) {
-    #header-right>#hamburger-menu img {
+    #header-right>#hamburger-menu img,
+    .hb-link img {
         filter: invert(1);
     }
 }
@@ -162,6 +163,11 @@ header {
 
     #header-right>#hamburger-menu {
         display: flex;
+    }
+
+    #default-header {
+        width: calc(100% - 4em);
+        padding: 1em 2em;
     }
 }
 
@@ -208,11 +214,15 @@ header {
     display: none;
     top: 0;
     left: 0;
-    width: calc(100% - 2em);
+    width: calc(100% - 4em);
     height: 0;
     z-index: 1000;
     transition: all 0.2s 0s ease;
-    padding: 1em;
+    padding: 2em;
+}
+
+#hb-close {
+    display: none;
 }
 
 .hb-link {
@@ -695,7 +705,8 @@ footer>div>div {
     flex-wrap: wrap;
 }
 
-#services-object-image {
+#services-object-image,
+#services-object-image-min {
     width: 100%;
     position: absolute;
     top: 0;
@@ -733,6 +744,10 @@ footer>div>div {
     font-size: 0.75em;
 }
 
+#services-object-image-min {
+    display: none;
+}
+
 @media (max-width: 999px) {
     #services-object {
         position: unset;
@@ -761,6 +776,15 @@ footer>div>div {
     }
 
     .spacer {
+        display: none;
+    }
+
+    #services-object-image-min {
+        display: block;
+        position: unset;
+    }
+
+    #services-object-image {
         display: none;
     }
 }

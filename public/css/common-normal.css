@@ -36,6 +36,8 @@
 #common-normal-ct {
     line-height: 1.75em;
     /* letter-spacing: 0.05em; */
+    margin: unset;
+    padding: unset;
 }
 
 #common-normal-ct p {
@@ -44,6 +46,10 @@
 
 #common-normal-ct ul {
     padding-inline-start: 20px;
+}
+
+#common-normal-ct ol {
+    padding-inline-start: 2.5em;
 }
 
 #common-normal-ct table tbody tr th,
