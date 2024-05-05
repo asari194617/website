@@ -7,13 +7,21 @@ document.addEventListener('DOMContentLoaded',
 );
 
 function hb_clicked() {
+    hbOpen = document.getElementById("hb-open");
+    hbClose = document.getElementById("hb-close");
+    hbMenuNav = document.getElementById("hb-menu-nav");
+
     if (isopenhb) {
-        document.getElementById("hb-menu-nav").classList.add("none");
-        document.getElementById("hb-menu-nav").classList.remove("block");
+        hbMenuNav.classList.add("none");
+        hbMenuNav.classList.remove("block");
+        hbOpen.style.display = "block";
+        hbClose.style.display = "none";
         isopenhb = false;
     } else {
-        document.getElementById("hb-menu-nav").classList.add("block");
-        document.getElementById("hb-menu-nav").classList.remove("none");
+        hbMenuNav.classList.add("block");
+        hbMenuNav.classList.remove("none");
+        hbOpen.style.display = "none";
+        hbClose.style.display = "block";
         isopenhb = true;
     }
 }
