@@ -1,5 +1,6 @@
+// かわった
 document.addEventListener('DOMContentLoaded',
-    function (e) {
+    function () {
         calclength();
 
         window.addEventListener('resize', function () {
