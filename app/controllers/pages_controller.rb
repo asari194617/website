@@ -164,7 +164,25 @@ class PagesController < ApplicationController
 
             footer_news = processed_news.gsub('{{tags}}', tags_html)
 
-            # かつてあった場所
+            # canonical用に正しいURLを算出
+            truepath = params[:path]
+            if truepath != nil
+                if truepath.try(:include?, ".")
+                    truepath = truepath.sub(/..*/, "")
+                end
+
+                if truepath.try(:include?, "index")
+                    truepath = truepath.sub(/index.*/, "")
+                end
+
+                if truepath[-1] == "/"
+                    truepath = truepath.chop
+                end
+            end
+            
+            if truepath == nil
+                truepath = ""
+            end
 
             # {{content}} などをリクエストされたページの HTML に置き換える
             html_content_with_include = basehtml.gsub('{{content}}', html_content)
@@ -172,6 +190,7 @@ class PagesController < ApplicationController
             html_content_with_include = html_content_with_include.gsub('{{description}}', yaml_hash["description"])
             html_content_with_include = html_content_with_include.gsub('{{tags}}', yaml_hash["tags"])
             html_content_with_include = html_content_with_include.gsub('{{image}}', yaml_hash["image"])
+            html_content_with_include = html_content_with_include.gsub('{{url}}', truepath)
             html_content_with_include = html_content_with_include.gsub('{{news}}', news_cards)
             html_content_with_include = html_content_with_include.gsub('{{footer-news}}', footer_news)
             # /news/配下だった場合のみ追加のYAMLをリプレイス
