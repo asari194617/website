@@ -5,7 +5,7 @@ topics: メンテナンス情報
 tags: システムメンテナンス, サービス停止
 image: /images/maintenance-info.png
 displayslider: true
-date: 2024.5.24
+date: 2024.05.24
 CommonParts: page | news
 ---
 サーバーホスティング事業者より、ネットワーク断を伴う機器交換メンテナンスについて通知がありましたので、お知らせします。
