@@ -5,7 +5,7 @@ topics: プレスリリース
 tags: 挨拶, 技術情報, リリース
 image: /images/Slide 16_9 - 3.png
 displayslider: true
-date: 2024.5.4
+date: 2024.05.04
 CommonParts: page | news
 ---
 

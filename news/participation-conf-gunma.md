@@ -5,7 +5,7 @@ topics: ニュースリリース
 tags: ぐんま, 高専, カンファ
 image: /images/kosenconf-gunma-min.png
 displayslider: true
-date: 2024.5.4
+date: 2024.05.04
 CommonParts: page | news
 ---
 asari-web.comでは、[実家から毒キノコ](https://twitter.com/homekinoko)として高専カンファレンス in ぐんま (通し番号: 164、Webサイト: [https://kosenconf.jp/?164gunma](https://kosenconf.jp/?164gunma)) に参画する運びとなりましたのでお知らせします。

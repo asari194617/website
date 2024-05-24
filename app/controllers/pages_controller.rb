@@ -215,8 +215,8 @@ class PagesController < ApplicationController
         news_directory = Rails.root.join('news')
         files = Dir.glob(File.join(news_directory, '*.md')).select { |file| File.file?(file) }
     
-        # ファイルの作成日時で降順にソートして、最新の3つのファイルを取得し、タイトルを抽出して配列に格納する
-        latest_files = files.sort_by { |file| File.mtime(file) }.reverse.take(3)
+        # YAMLのdateで降順にソートして、最新の3つのファイルを取得し、タイトルを抽出して配列に格納する
+        latest_files = files.sort_by { |file| (YAML.safe_load((File.read(file)).match(/---(.*?)---/m)[1])["date"]).gsub(".", "") }.reverse.take(3)
         latest_titles = latest_files.map do |file|
             file_content = File.read(file)
             yaml_data = file_content.match(/---(.*?)---/m)[1]
@@ -235,6 +235,9 @@ class PagesController < ApplicationController
     def latest_news_all_action
         news_directory = Rails.root.join('news')
         files = Dir.glob(File.join(news_directory, '*.md')).select { |file| File.file?(file) }
+
+        # YAMLをから日付を取り出し、日付でソート
+        files = files.sort_by { |file| (YAML.safe_load((File.read(file)).match(/---(.*?)---/m)[1])["date"]).gsub(".", "") }.reverse
     
         # ファイルの作成日時で降順にソートして、配列に格納する
         latest_files = files.map do |file|
