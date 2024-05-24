@@ -75,4 +75,6 @@ Rails.application.configure do
   config.action_controller.raise_on_missing_callback_actions = true
 
   config.hosts << "asari-web.com"
+  config.hosts << "www.asari-web.com"
+  config.hosts << "asari-web.com."
 end
