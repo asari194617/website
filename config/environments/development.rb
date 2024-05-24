@@ -77,4 +77,5 @@ Rails.application.configure do
   config.hosts << "asari-web.com"
   config.hosts << "www.asari-web.com"
   config.hosts << "asari-web.com."
+  config.hosts << "www.asari-web.com."
 end
