@@ -62,12 +62,14 @@ class PagesController < ApplicationController
             if latest_news_titles.size != 0
                 (latest_news_titles.size).times do
                     latest_news_title = latest_news_titles[latest_news_titles.size - num - 1]
+                    logger.info("latest_news_title:" + latest_news_title["link"])
+                    link = latest_news_title["link"].sub(/\..*/, "")
                     news_parts = File.read(Rails.root.join('include', 'parts', 'news-card.html'))
                     processed_news = news_parts.gsub('{{title}}', latest_news_title["title"])
                     processed_news = processed_news.gsub('{{image}}', latest_news_title["image"])
                     processed_news = processed_news.gsub('{{topics}}', latest_news_title["topics"])
                     processed_news = processed_news.gsub('{{date}}', latest_news_title["date"])
-                    processed_news = processed_news.gsub('{{link}}', ("/news/" + latest_news_title["link"]))
+                    processed_news = processed_news.gsub('{{link}}', ("/news/" + link))
                     num += 1
 
                     if latest_news_title["tags"] != nil
@@ -168,7 +170,7 @@ class PagesController < ApplicationController
             truepath = params[:path]
             if truepath != nil
                 if truepath.try(:include?, ".")
-                    truepath = truepath.sub(/..*/, "")
+                    truepath = truepath.sub(/\..*/, "")
                 end
 
                 if truepath.try(:include?, "index")
