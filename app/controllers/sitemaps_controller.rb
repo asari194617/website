@@ -22,7 +22,7 @@ class SitemapsController < ApplicationController
             yaml_hash = YAML.safe_load(yaml_data)
             title = yaml_hash['title']
             date = yaml_hash['date']
-            url = url_for(controller: 'news', action: 'show', id: File.basename(file, '.md'), only_path: false)
+            url = url_for(controller: 'xmlnews', action: 'show', id: File.basename(file, '.md'), only_path: false)
             pages << { title: title, date: date, url: url }
         end
         
