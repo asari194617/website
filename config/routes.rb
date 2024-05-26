@@ -10,6 +10,9 @@ Rails.application.routes.draw do
   # Defines the root path route ("/")
   # root "posts#index"
 
+  get "sitemap", to: "sitemaps#show", defaults: { format: "xml" }
+  resources :news, only: [:show]
+
   get "*path" => "pages#show"
 
   get "" => "pages#show"
