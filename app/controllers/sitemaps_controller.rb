@@ -24,6 +24,8 @@ class SitemapsController < ApplicationController
             date = yaml_hash["date"]
             url = url_for(controller: "xmlnews", action: "show", id: File.basename(file, ".md"), only_path: false)
             url = url.sub("/xmlnews/", "/news/")
+            url = url.sub("www.", "")
+            url = url.sub("asari-web.com.", "asari-web.com")
             pages << { title: title, date: date, url: url }
         end
         
