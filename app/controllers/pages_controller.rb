@@ -4,6 +4,7 @@ require "redcarpet"
 
 class PagesController < ApplicationController
     def show
+        logger.info(request.headers)
         pathname = params[:path]
         footer_news = ""
         news_parts = ""

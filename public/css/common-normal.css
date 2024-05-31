@@ -52,11 +52,41 @@
     padding-inline-start: 2.5em;
 }
 
+#common-normal-ct table {
+    border-spacing: 0;
+    width: 100%;
+}
+
+#common-normal-ct table tbody tr>th,
+#common-normal-ct table tbody tr>td {
+    padding: 2em;
+    padding-left: 1em;
+    border-top: 1px solid var(--thin-border);
+}
+
+#common-normal-ct table tbody tr:last-child {
+    th,
+    td {
+        border-bottom: 1px solid var(--thin-border);
+    }
+}
+
 #common-normal-ct table tbody tr th,
 #common-normal-ct table tbody tr td {
     text-align: start;
     padding-right: 0.5em;
-} */
+}
+
+#common-normal-ct table tbody tr th {
+    font-weight: 700;
+    vertical-align: top;
+    width: 25%;
+    min-width: 0.5em;
+}
+
+#common-normal-ct table tbody tr td {
+    font-weight: 500;
+}
 
 .sns-cards {
     display: flex;

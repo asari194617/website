@@ -206,8 +206,14 @@ header {
 
 .default-div h2 {
     padding: 1em 0;
-    font-size: 3em;
+    font-size: 3.2rem;
     font-family: "DIN-Alternate-Bold";
+}
+
+@media (max-width: 807px) {
+    .default-div h2 {
+        font-size: 2.4rem;
+    }
 }
 
 #hb-menu-nav {
@@ -730,6 +736,12 @@ footer>div>div {
     border-radius: 2em;
     padding: 2em;
     padding-top: 0;
+}
+
+@media (max-width: 999px) {
+    .services-card {
+        border-radius: 1.5em;
+    }
 }
 
 .services-card h3 {
