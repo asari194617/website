@@ -33,4 +33,5 @@ asari-web.com(管理者: 浅利 智大)は、twitter.comからx.comへのリダ�
 6. 右上の「デベロッパーモード」をオンにします。
    ![image](/images/ss-btr-devmode.png "image")
 7. 「パッケージ化されていない拡張機能を読み込む」をクリックし、ダウンロードしたファイルを選択します。
+8. 成功すると、以下のような表示になります。
    ![image](/images/ss-btr-last.png "image")
