@@ -681,6 +681,7 @@ footer>div>div {
     background: var(--card-background-color);
     border: var(--thin-border) 0.0625em solid;
     align-items: center;
+    margin: 1em 0;
 }
 
 .service img {
