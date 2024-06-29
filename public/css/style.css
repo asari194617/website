@@ -805,3 +805,7 @@ footer>div>div {
 .margin-bottom-1em {
     margin-bottom: 1em;
 }
+
+#major-techstack {
+    width: 100%;
+}
