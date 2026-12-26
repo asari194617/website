@@ -8,7 +8,7 @@ export function NotFound() {
 
   return (
     <div className="container page reading">
-      <PageTitle title={`${title} | asari`} description={description} />
+      <PageTitle title={`${title} | asari`} />
       <PageIntro title={title} description={description} />
       <Link className="text-link" to="/">
         ホームへ戻る

@@ -12,7 +12,7 @@ export const socialLinks = [
   { label: 'X', url: 'https://x.com/asari194617' },
   { label: 'Qiita', url: 'https://qiita.com/asari194617' },
   { label: 'Speaker Deck', url: 'https://speakerdeck.com/asari194617' },
-];
+] as const;
 
 export const experience = [
   {

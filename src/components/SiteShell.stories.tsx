@@ -18,6 +18,19 @@ export const Header: Story = {
     await expect(
       canvas.getByRole('link', { name: 'Projects' }),
     ).toHaveAttribute('href', '/projects');
+    for (const [name, href] of Object.entries({
+      GitHub: 'https://github.com/asari194617',
+      X: 'https://x.com/asari194617',
+      Qiita: 'https://qiita.com/asari194617',
+      'Speaker Deck': 'https://speakerdeck.com/asari194617',
+    })) {
+      const link = canvas.getByRole('link', { name });
+      await expect(link).toHaveAttribute('href', href);
+      await expect(link.querySelector('svg')).toHaveAttribute(
+        'aria-hidden',
+        'true',
+      );
+    }
     await userEvent.tab();
     await expect(
       canvas.getByRole('link', { name: 'asari ホーム' }),

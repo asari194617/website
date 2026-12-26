@@ -1,7 +1,6 @@
 export type Project = {
   slug: string;
   title: string;
-  category: string;
   summary: string;
   url: string;
   linkLabel: string;
@@ -13,9 +12,9 @@ export type Project = {
 export const projects: Project[] = [
   {
     slug: 'taskly',
-    title: 'Taskly',
-    category: '課題・日直管理',
-    summary: 'クラスの課題と日直をまとめ、必要なタイミングで通知するサービス。',
+    title: '課題・日直管理サービス',
+    summary:
+      'クラスの課題と日直をまとめて管理し、必要なタイミングで通知します。',
     url: 'https://github.com/asari194617/taskly',
     linkLabel: 'Taskly の GitHub',
     featured: true,
@@ -46,10 +45,9 @@ export const projects: Project[] = [
   },
   {
     slug: 'audacity-tools',
-    title: 'Audacity Tools',
-    category: '音声編集の自動化',
+    title: 'Audacityの編集・書き出しツール',
     summary:
-      'Audacityのプロジェクトを、デスクトップアプリを開かず編集・書き出し。',
+      'デスクトップアプリを開かずに、Audacityのプロジェクトを編集して書き出せます。',
     url: 'https://github.com/asari194617/audacity-tools',
     linkLabel: 'Audacity Tools の GitHub',
     featured: true,
@@ -77,9 +75,8 @@ export const projects: Project[] = [
   },
   {
     slug: 'eventapo',
-    title: 'Eventapo',
-    category: 'イベント運営',
-    summary: 'イベントごとの申込フローを組み立てられる管理サービス。',
+    title: 'イベント管理サービス',
+    summary: '主催者がイベントに合わせて申込項目を設定し、申込を管理できます。',
     url: 'https://eventapo.com/',
     linkLabel: 'Eventapo を開く',
     featured: true,
@@ -106,9 +103,8 @@ export const projects: Project[] = [
   },
   {
     slug: 'corporate-guidance',
-    title: '企業ガイダンス支援',
-    category: '企業探索・会場案内',
-    summary: '気になる企業とブースの場所を、当日すぐに確認できるツール。',
+    title: '企業ガイダンスの検索・会場案内',
+    summary: '会場で気になる企業を探し、ブースの場所をすぐに確認できます。',
     url: 'https://github.com/asari194617/taskly-nnct-corp-guidance',
     linkLabel: '企業ガイダンス支援の GitHub',
     featured: false,
@@ -123,9 +119,8 @@ export const projects: Project[] = [
   },
   {
     slug: 'slidev-theme',
-    title: 'Slidev テーマ',
-    category: 'OSS・登壇資料',
-    summary: '登壇資料のデザインを次のスライドでも使えるようにしたテーマ。',
+    title: '登壇資料のSlidevテーマ',
+    summary: '登壇資料のデザインを、Slidevで作る次の発表にも使えます。',
     url: 'https://github.com/asari194617/slide-theme',
     linkLabel: 'Slidev テーマの GitHub',
     featured: false,
@@ -140,9 +135,9 @@ export const projects: Project[] = [
   },
   {
     slug: 'yukimiru',
-    title: 'ユキミル',
-    category: 'DCON・チーム開発',
-    summary: 'DCONのチームで、Web・API・深層学習モデルの連携を担当。',
+    title: 'DCON作品のWeb・AI連携',
+    summary:
+      'DCONのチームで、深層学習モデルの出力をWebで確認できるようにしました。',
     url: 'https://yukimiru.iy0306.com/',
     linkLabel: 'ユキミルを開く',
     featured: false,
