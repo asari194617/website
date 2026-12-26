@@ -1,1 +1,0 @@
-DISCORD_WEBHOOK_URL = "https://discord.com/api/webhooks/1182350160802615346/FnYPHI9enRydpy9rKOTrVCxj3CrRIIVHg2ti-Tyzt8g5eilKI9UFx68KeaH9dRHxeNBN"
