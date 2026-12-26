@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect } from 'storybook/test';
-import { publications } from '../content/writing';
+import { award, publications } from '../content/writing';
 import { PublicationList } from './PublicationList';
 
 const meta = {
@@ -27,5 +27,14 @@ export const ArticlesAndTalks: Story = {
         name: /宿題と日直を管理するWebサービスを作った/,
       }),
     ).toHaveAttribute('href', publications[2].url);
+  },
+};
+
+export const WithAward: Story = {
+  args: { items: [...publications.slice(0, 2), award] },
+  play: async ({ canvas }) => {
+    await expect(canvas.getAllByRole('listitem')).toHaveLength(3);
+    await expect(canvas.getByText('さくらインターネット賞')).toBeVisible();
+    await expect(canvas.getAllByRole('link')).toHaveLength(2);
   },
 };

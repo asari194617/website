@@ -4,7 +4,6 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { App } from '../../src/App';
 import { projects } from '../../src/content/projects';
-import { themeKey } from '../../src/model/theme';
 
 function renderSite(path = '/') {
   document.head.innerHTML = '<meta name="description" content="">';
@@ -36,38 +35,48 @@ describe('portfolio routes', () => {
     );
   });
 
-  it('shows all six projects and the About events and award', async () => {
+  it('shows all projects and presents the award alongside talks', async () => {
     const user = userEvent.setup();
     renderSite('/projects');
     expect(screen.getAllByRole('article')).toHaveLength(6);
+    expect(
+      screen.queryByText('Webサービス、開発ツール、チームでの制作。'),
+    ).not.toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'About' }));
-    expect(
-      screen.getByRole('heading', { name: 'さくらインターネット賞' }),
-    ).toBeVisible();
-    expect(
-      screen.getByRole('region', { name: '2026年に参加した技術イベント' }),
-    ).toHaveTextContent('ABEMA Developer Conference 2026');
+    const talks = within(
+      screen.getByRole('region', { name: 'Talks & Awards' }),
+    );
+    expect(talks.getAllByRole('listitem')).toHaveLength(3);
+    expect(talks.getByText('さくらインターネット賞')).toBeVisible();
+    const events = within(
+      screen.getByRole('region', { name: '参加した技術イベント' }),
+    );
+    expect(events.getByText('Kaigi on Rails 2025')).toBeVisible();
+    expect(events.getByText('ABEMA Developer Conference 2026')).toBeVisible();
+    expect(screen.getByText('2024〜2025年')).toBeVisible();
+    expect(screen.getByText('Web Engineer', { exact: true })).toBeVisible();
+    expect(screen.queryByText('Tokyo, Japan')).not.toBeInTheDocument();
   });
 
-  it('opens the blog from Writing and its post from the listing', async () => {
-    const user = userEvent.setup();
+  it('links articles from Writing and profiles from the footer', () => {
     renderSite('/writing');
+    const page = within(screen.getByRole('main'));
     expect(
-      screen.getByRole('link', {
+      page.getByRole('link', {
         name: /宿題と日直を管理するWebサービスを作った/,
       }),
     ).toHaveAttribute('href', expect.stringContaining('qiita.com'));
-    await user.click(screen.getByRole('link', { name: 'ブログ一覧' }));
     expect(
-      screen.getByRole('heading', { name: 'Blog', level: 1 }),
-    ).toBeVisible();
-    await user.click(screen.getByRole('link', { name: /このサイトについて/ }));
+      page.queryByRole('link', { name: /^Qiita$/ }),
+    ).not.toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: 'このサイトについて', level: 1 }),
+      within(screen.getByRole('contentinfo')).getByRole('link', {
+        name: 'Qiita',
+      }),
     ).toBeVisible();
   });
 
-  it.each(['/unknown', '/projects/unknown', '/blog/unknown'])(
+  it.each(['/unknown', '/projects/unknown', '/blog/about-this-site'])(
     'provides a return link on %s',
     async (path) => {
       const user = userEvent.setup();
@@ -81,20 +90,4 @@ describe('portfolio routes', () => {
       ).toBeVisible();
     },
   );
-
-  it('persists manual theme overrides across mounts', async () => {
-    const user = userEvent.setup();
-    const { unmount } = renderSite();
-    await user.click(
-      screen.getByRole('button', { name: 'ダークテーマに切り替え' }),
-    );
-    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
-    expect(localStorage.getItem(themeKey)).toBe('dark');
-    unmount();
-    renderSite('/about');
-    await user.click(
-      screen.getByRole('button', { name: 'ライトテーマに切り替え' }),
-    );
-    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
-  });
 });

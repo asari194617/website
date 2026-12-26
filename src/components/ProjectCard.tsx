@@ -10,7 +10,7 @@ export function ProjectCard({
   heading?: 'h2' | 'h3';
 }) {
   return (
-    <article className="project-card" data-tone={project.tone}>
+    <article className="project-card" data-featured={project.featured}>
       <div className="project-card-inner">
         <div className="project-card-top">
           <span className="project-category">{project.category}</span>

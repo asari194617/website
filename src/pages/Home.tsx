@@ -15,12 +15,16 @@ export function Home() {
       />
       <section className="hero" aria-labelledby="home-title">
         <div className="hero-identity">
-          <h1 id="home-title">
-            {profile.name}
-            <span aria-hidden="true">.</span>
-          </h1>
+          <h1 id="home-title">{profile.name}</h1>
           <p className="hero-role">{profile.role}</p>
         </div>
+        <img
+          className="hero-avatar"
+          src={profile.avatar}
+          alt="asariのプロフィールアイコン"
+          width={322}
+          height={322}
+        />
         <div className="hero-profile">
           <p className="hero-location">
             <MapPin size={15} aria-hidden="true" /> {profile.location}

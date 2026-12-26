@@ -26,7 +26,7 @@ export function PageIntro({
   children,
 }: {
   title: string;
-  description: string;
+  description?: string;
   back?: { to: string; label: string };
   children?: ReactNode;
 }) {
@@ -38,7 +38,7 @@ export function PageIntro({
         </Link>
       )}
       <h1>{title}</h1>
-      <p className="lead">{description}</p>
+      {description && <p className="lead">{description}</p>}
       {children}
     </header>
   );

@@ -1,9 +1,9 @@
 export type Publication = {
   title: string;
   source: string;
-  kind: '登壇' | '記事';
+  kind: '登壇' | '記事' | '受賞';
   date: string;
-  url: string;
+  url?: string;
 };
 
 export const publications: Publication[] = [
@@ -30,20 +30,9 @@ export const publications: Publication[] = [
   },
 ];
 
-export const award = {
-  date: '2026年3月',
+export const award: Publication = {
+  date: '2026-03',
   title: 'さくらインターネット賞',
-  event: '第2回さくらのAIハッカソン with Kloud',
+  source: '第2回さくらのAIハッカソン with Kloud',
+  kind: '受賞',
 };
-
-export const blogPosts = [
-  {
-    slug: 'about-this-site',
-    title: 'このサイトについて',
-    summary: 'このサイトに載せることと、ブログで扱うテーマ。',
-    paragraphs: [
-      'このサイトに、これまで開発したプロジェクトと、記事・登壇資料をまとめました。プロジェクトごとに、利用者が抱えていた課題、開発中に決めたこと、運用して得られた結果を記録しています。',
-      'ブログでは、Web開発やAIエージェントのほか、経済地理、生活や趣味についても扱います。',
-    ],
-  },
-];
