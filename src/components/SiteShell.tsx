@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { siGithub, siQiita, siSpeakerdeck, siX } from 'simple-icons';
 import { profile, socialLinks } from '../content/site';
 
 const navigation = [
@@ -8,6 +9,13 @@ const navigation = [
   { to: '/about', label: 'About' },
   { to: '/writing', label: 'Writing' },
 ];
+
+const socialLogos = {
+  GitHub: siGithub,
+  X: siX,
+  Qiita: siQiita,
+  'Speaker Deck': siSpeakerdeck,
+};
 
 export function SiteHeader() {
   return (
@@ -29,6 +37,19 @@ export function SiteHeader() {
               {label}
             </NavLink>
           ))}
+        </nav>
+        <nav className="header-social" aria-label="ソーシャルリンク">
+          <ul>
+            {socialLinks.map(({ label, url }) => (
+              <li key={label}>
+                <a href={url} aria-label={label}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d={socialLogos[label].path} />
+                  </svg>
+                </a>
+              </li>
+            ))}
+          </ul>
         </nav>
       </div>
     </header>

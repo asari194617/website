@@ -49,6 +49,7 @@ test('reads the homepage, project index and every case study', async ({
   ).toHaveCount(3);
   await expect(
     page
+      .getByRole('banner')
       .getByRole('navigation', { name: 'ソーシャルリンク' })
       .getByRole('link'),
   ).toHaveCount(4);

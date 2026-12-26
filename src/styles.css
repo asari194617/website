@@ -156,6 +156,7 @@ ul {
 
 .site-nav {
   gap: clamp(0.75rem, 3vw, 2rem);
+  margin-inline-start: auto;
 }
 
 .site-nav a {
@@ -174,6 +175,37 @@ ul {
   text-decoration: underline;
   text-decoration-thickness: 0.12em;
   text-underline-offset: 0.35em;
+}
+
+.header-social ul {
+  display: flex;
+  align-items: center;
+}
+
+.header-social a {
+  display: grid;
+  inline-size: 2.75rem;
+  block-size: 2.75rem;
+  place-items: center;
+  color: var(--muted);
+}
+
+.header-social a:hover {
+  color: var(--accent);
+}
+
+.header-social svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+  fill: currentColor;
+}
+
+@media (max-width: 36rem) {
+  .header-social {
+    display: flex;
+    flex-basis: 100%;
+    justify-content: end;
+  }
 }
 
 .hero {
