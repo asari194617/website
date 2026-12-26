@@ -1,0 +1,86 @@
+name: Coverage comment
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: read
+  pull-requests: write
+
+jobs:
+  comment:
+    if: github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Download numeric reports from CI
+        continue-on-error: true
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          pattern: coverage-*
+          path: suite-reports
+      - name: Publish PR coverage
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        with:
+          script: |
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const run = context.payload.workflow_run;
+            const { owner, repo } = context.repo;
+            const pullNumbers = run.pull_requests.map(({ number }) => number);
+            if (pullNumbers.length === 0 && run.head_repository?.owner?.login) {
+              const candidates = await github.paginate(github.rest.pulls.list, {
+                owner, repo, state: 'open', head: `${run.head_repository.owner.login}:${run.head_branch}`,
+              });
+              pullNumbers.push(...candidates.map(({ number }) => number));
+            }
+
+            const suites = [['unit', '単体'], ['integration', '結合'], ['e2e', 'E2E']];
+            const metrics = ['lines', 'statements', 'functions', 'branches'];
+            const rows = suites.map(([suite, label]) => {
+              const file = path.join('suite-reports', `coverage-${suite}`, 'coverage-summary.json');
+              let values;
+              try {
+                if (fs.statSync(file).size > 1024 * 1024) throw new Error('Report too large');
+                values = JSON.parse(fs.readFileSync(file, 'utf8')).total;
+              } catch {
+                return `| ${label} | 未計測 | 未計測 | 未計測 | 未計測 |`;
+              }
+              const cells = metrics.map((metric) => {
+                const value = values?.[metric]?.pct;
+                return Number.isFinite(value) && value >= 0 && value <= 100
+                  ? `${value.toFixed(2)}%`
+                  : '未計測';
+              });
+              return `| ${label} | ${cells.join(' | ')} |`;
+            });
+
+            const marker = '<!-- website-coverage -->';
+            const body = [
+              marker, '### テストカバレッジ', '',
+              '| テスト | 行 | 文 | 関数 | 分岐 |', '| --- | ---: | ---: | ---: | ---: |',
+              ...rows, '', `各項目の基準は 80%。[CI 実行結果](${run.html_url})`,
+            ].join('\n');
+
+            for (const number of new Set(pullNumbers)) {
+              const { data: pull } = await github.rest.pulls.get({ owner, repo, pull_number: number });
+              if (pull.state !== 'open' || pull.head.sha !== run.head_sha ||
+                  pull.head.repo?.id !== run.head_repository?.id || pull.base.repo.id !== context.payload.repository.id) {
+                continue;
+              }
+
+              const comments = await github.paginate(github.rest.issues.listComments, {
+                owner, repo, issue_number: number,
+              });
+              const previous = comments.find(({ user, body }) =>
+                user?.login === 'github-actions[bot]' && body?.startsWith(marker));
+              if (previous) {
+                await github.rest.issues.updateComment({ owner, repo, comment_id: previous.id, body });
+              } else {
+                await github.rest.issues.createComment({ owner, repo, issue_number: number, body });
+              }
+            }

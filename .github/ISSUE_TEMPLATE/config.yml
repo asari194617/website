@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 脆弱性の非公開報告
+    url: https://github.com/asari194617/website/security/advisories/new
+    about: セキュリティに関する報告は GitHub の非公開アドバイザリから送信してください。
