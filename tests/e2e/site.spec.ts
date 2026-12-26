@@ -17,8 +17,29 @@ test.afterEach(async ({ page }, testInfo) => {
 test('reads the homepage, project index and every case study', async ({
   page,
 }) => {
+  const fonts: string[] = [];
+  page.on('request', (request) => {
+    if (request.resourceType() === 'font') fonts.push(request.url());
+  });
   await page.goto('/');
   await expect(page).toHaveTitle('asari | Web Engineer');
+  await expect(
+    page.getByRole('heading', { name: 'asari', exact: true }),
+  ).toBeVisible();
+  const avatar = page.getByRole('img', { name: 'asariのプロフィールアイコン' });
+  await expect(avatar).toBeVisible();
+  await expect(avatar).toHaveJSProperty('naturalWidth', 322);
+  await page.evaluate(() => document.fonts.ready);
+  const fontURLs = fonts.map((url) => new URL(url));
+  expect(
+    fontURLs.some(({ pathname }) => pathname.includes('inter-latin')),
+  ).toBe(true);
+  expect(
+    fontURLs.some(({ pathname }) => pathname.includes('noto-sans-jp')),
+  ).toBe(true);
+  expect(
+    fontURLs.every(({ origin }) => origin === new URL(page.url()).origin),
+  ).toBe(true);
   await expect(
     page.getByRole('region', { name: 'Projects' }).getByRole('article'),
   ).toHaveCount(3);
@@ -72,7 +93,7 @@ test('opens a project from a direct URL and restores navigation after 404s', asy
   ).toBeVisible();
 });
 
-test('links experience, talks, external articles and blog on mobile', async ({
+test('links experience, talks and external articles on mobile', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 320, height: 820 });
@@ -86,40 +107,40 @@ test('links experience, talks, external articles and blog on mobile', async ({
   await page.getByRole('link', { name: '自己紹介' }).click();
   await expect(page.getByRole('heading', { name: 'Experience' })).toBeVisible();
   await expect(
-    page.getByRole('heading', { name: 'さくらインターネット賞' }),
+    page
+      .getByRole('region', { name: 'Talks & Awards' })
+      .getByText('さくらインターネット賞'),
   ).toBeVisible();
+  await expect(page.getByText('Kaigi on Rails 2025')).toBeVisible();
   await page.getByRole('link', { name: 'Writing', exact: true }).click();
   await expect(
     page.getByRole('link', { name: /宿題と日直を管理するWebサービスを作った/ }),
   ).toHaveAttribute('href', /https:\/\/qiita\.com\/asari194617/);
-  await page.getByRole('link', { name: 'ブログ一覧' }).click();
-  await page.getByRole('link', { name: /このサイトについて/ }).click();
   await expect(
-    page.getByRole('heading', { name: 'このサイトについて', level: 1 }),
-  ).toBeVisible();
+    page.getByRole('main').getByRole('link', { name: 'Qiita', exact: true }),
+  ).toHaveCount(0);
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBe(320);
 });
 
-test('follows the OS and keeps a manual theme across reloads', async ({
+test('follows the OS color scheme and ignores an old manual preference', async ({
   page,
 }) => {
+  await page.addInitScript(() => localStorage.setItem('asari-theme', 'light'));
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
   const root = page.locator('html');
-  await expect(root).toHaveAttribute('data-theme', 'dark');
+  await expect(root).toHaveCSS('color-scheme', 'dark');
+  await expect(page.getByRole('banner').getByRole('button')).toHaveCount(0);
   await page.emulateMedia({ colorScheme: 'light' });
-  await expect(root).toHaveAttribute('data-theme', 'light');
-  await page.getByRole('button', { name: 'ダークテーマに切り替え' }).click();
-  await page.reload();
-  await expect(root).toHaveAttribute('data-theme', 'dark');
-  await page.getByRole('button', { name: 'ライトテーマに切り替え' }).click();
-  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(root).toHaveCSS('color-scheme', 'light');
 });
 
-test('recovers from unknown blog and site addresses', async ({ page }) => {
-  await page.goto('/blog/absent');
+test('recovers from the removed blog and unknown site addresses', async ({
+  page,
+}) => {
+  await page.goto('/blog/about-this-site');
   await expect(
     page.getByRole('heading', { name: 'ページが見つかりません' }),
   ).toBeVisible();

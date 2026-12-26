@@ -2,7 +2,6 @@ import { useEffect, useRef } from 'react';
 import { ArrowUpRight } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { profile, socialLinks } from '../content/site';
-import { ThemeToggle } from './ThemeToggle';
 
 const navigation = [
   { to: '/projects', label: 'Projects' },
@@ -15,7 +14,14 @@ export function SiteHeader() {
     <header className="site-header">
       <div className="container header-inner">
         <Link className="wordmark" to="/" aria-label="asari ホーム">
-          asari<span aria-hidden="true">.</span>
+          <img
+            className="wordmark-avatar"
+            src={profile.avatar}
+            alt=""
+            width={32}
+            height={32}
+          />
+          {profile.name}
         </Link>
         <nav className="site-nav" aria-label="メイン">
           {navigation.map(({ to, label }) => (
@@ -24,7 +30,6 @@ export function SiteHeader() {
             </NavLink>
           ))}
         </nav>
-        <ThemeToggle />
       </div>
     </header>
   );

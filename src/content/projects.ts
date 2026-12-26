@@ -6,7 +6,6 @@ export type Project = {
   url: string;
   linkLabel: string;
   featured: boolean;
-  tone: 'violet' | 'green' | 'peach' | 'plain';
   highlight?: { value: string; label: string };
   sections: { title: string; paragraphs: string[] }[];
 };
@@ -20,7 +19,6 @@ export const projects: Project[] = [
     url: 'https://github.com/asari194617/taskly',
     linkLabel: 'Taskly の GitHub',
     featured: true,
-    tone: 'violet',
     highlight: { value: '2分26秒', label: '改善後の CI/CD 実行時間' },
     sections: [
       {
@@ -55,7 +53,6 @@ export const projects: Project[] = [
     url: 'https://github.com/asari194617/audacity-tools',
     linkLabel: 'Audacity Tools の GitHub',
     featured: true,
-    tone: 'green',
     highlight: { value: 'CLI + MCP', label: 'macOS向けヘッドレス処理' },
     sections: [
       {
@@ -86,7 +83,6 @@ export const projects: Project[] = [
     url: 'https://eventapo.com/',
     linkLabel: 'Eventapo を開く',
     featured: true,
-    tone: 'peach',
     highlight: { value: '企業へ譲渡', label: '開発から運用移管まで' },
     sections: [
       {
@@ -116,7 +112,6 @@ export const projects: Project[] = [
     url: 'https://github.com/asari194617/taskly-nnct-corp-guidance',
     linkLabel: '企業ガイダンス支援の GitHub',
     featured: false,
-    tone: 'plain',
     sections: [
       {
         title: '開発内容',
@@ -134,7 +129,6 @@ export const projects: Project[] = [
     url: 'https://github.com/asari194617/slide-theme',
     linkLabel: 'Slidev テーマの GitHub',
     featured: false,
-    tone: 'plain',
     sections: [
       {
         title: '開発内容',
@@ -152,7 +146,6 @@ export const projects: Project[] = [
     url: 'https://yukimiru.iy0306.com/',
     linkLabel: 'ユキミルを開く',
     featured: false,
-    tone: 'plain',
     sections: [
       {
         title: '担当したこと',

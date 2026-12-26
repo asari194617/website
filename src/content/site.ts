@@ -1,5 +1,6 @@
 export const profile = {
   name: 'asari',
+  avatar: '/asari-avatar.jpeg',
   role: 'Web Engineer',
   location: 'Tokyo, Japan',
   introduction:
@@ -30,13 +31,14 @@ export const experience = [
     description: 'SREの業務を体験し、Go・SQLを使った性能改善に取り組みました。',
   },
   {
-    period: '運営',
+    period: '2024〜2025年',
     title: '高専カンファレンス',
     description: 'Webサイト、スポンサー向けシステム、デザインを担当しました。',
   },
 ];
 
 export const events = [
+  { date: '2025-09', title: 'Kaigi on Rails 2025' },
   { date: '2026-02-28', title: 'React Tokyo フェス 2026' },
   { date: '2026-08-19', title: 'YJC Connect Night' },
   { date: '2026-08-20', title: 'Findy 学生LT会' },

@@ -6,12 +6,13 @@ import { findProject } from '../model/content';
 import { NotFound } from './NotFound';
 
 export function Projects() {
-  const description = 'Webサービス、開発ツール、チームでの制作。';
-
   return (
     <div className="container page">
-      <PageTitle title="Projects | asari" description={description} />
-      <PageIntro title="Projects" description={description} />
+      <PageTitle
+        title="Projects | asari"
+        description="asari が開発したプロジェクトの一覧。"
+      />
+      <PageIntro title="Projects" />
       <div className="projects-grid">
         {projects.map((project) => (
           <ProjectCard key={project.slug} project={project} heading="h2" />

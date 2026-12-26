@@ -4,7 +4,7 @@ import { About } from './pages/About';
 import { Home } from './pages/Home';
 import { NotFound } from './pages/NotFound';
 import { ProjectDetail, Projects } from './pages/Projects';
-import { Blog, BlogPost, Writing } from './pages/Writing';
+import { Writing } from './pages/Writing';
 
 export function App() {
   return (
@@ -15,8 +15,6 @@ export function App() {
         <Route path="projects" element={<Projects />} />
         <Route path="projects/:slug" element={<ProjectDetail />} />
         <Route path="writing" element={<Writing />} />
-        <Route path="blog" element={<Blog />} />
-        <Route path="blog/:slug" element={<BlogPost />} />
         <Route path="*" element={<NotFound />} />
       </Route>
     </Routes>

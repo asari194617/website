@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   featuredProjects,
-  findPost,
   findProject,
   formatDate,
   latestPublications,
@@ -16,11 +15,10 @@ describe('portfolio content', () => {
     ]);
   });
 
-  it('looks up project and blog slugs and handles unknown routes', () => {
+  it('looks up project slugs and handles unknown routes', () => {
     expect(findProject('corporate-guidance')?.title).toBe('企業ガイダンス支援');
     expect(findProject('absent')).toBeUndefined();
-    expect(findPost('about-this-site')?.title).toBe('このサイトについて');
-    expect(findPost(undefined)).toBeUndefined();
+    expect(findProject(undefined)).toBeUndefined();
   });
 
   it('lists publications newest first and limits the results', () => {
@@ -34,5 +32,6 @@ describe('portfolio content', () => {
 
   it('formats calendar dates in Japanese without a timezone shift', () => {
     expect(formatDate('2026-08-20')).toBe('2026/08/20');
+    expect(formatDate('2026-03')).toBe('2026年3月');
   });
 });

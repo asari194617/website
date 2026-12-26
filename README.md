@@ -12,7 +12,16 @@ npm run dev
 npm run storybook
 ```
 
-プロフィールと経歴は `src/content/site.ts`、開発実績は `src/content/projects.ts`、記事・登壇・ブログは `src/content/writing.ts` にあります。ブログ記事は `blogPosts` に追加すると、一覧と詳細ページが生成されます。
+プロフィールと経歴は `src/content/site.ts`、開発実績は `src/content/projects.ts`、記事・登壇・受賞は `src/content/writing.ts` にあります。
+
+## フォント
+
+Inter の Latin 版と Noto Sans JP のサブセットをビルドに同梱し、Workers Static Assets から配信します。日本語の字を追加したときは、[固定バージョンの Noto Sans JP](https://github.com/google/fonts/tree/295d98a7a0c17c68f1341eaeea354e7960ea70d3/ofl/notosansjp) をダウンロードし、サブセットを更新します。
+
+```sh
+python3 -m pip install 'fonttools[woff]'
+python3 scripts/subset-noto-sans-jp.py 'NotoSansJP[wght].ttf'
+```
 
 ## 検証
 
@@ -31,7 +40,7 @@ npm run build
 
 | テスト | カバレッジの対象                                                  |
 | ------ | ----------------------------------------------------------------- |
-| 単体   | `src/model/` のコンテンツ検索、日付、テーマ設定                   |
+| 単体   | `src/model/` のコンテンツ検索と日付                               |
 | 結合   | `src/App.tsx` とページ、コンポーネント、コンテンツ、モデル        |
 | E2E    | ビルドされたサイトを Chromium で操作し、`src/` の実行コードを計測 |
 
