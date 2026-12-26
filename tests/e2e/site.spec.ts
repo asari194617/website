@@ -42,7 +42,7 @@ test('reads the homepage, project index and every case study', async ({
     if (request.resourceType() === 'font') fonts.push(request.url());
   });
   await page.goto('/');
-  await expect(page).toHaveTitle('asari | Web Engineer');
+  await expect(page).toHaveTitle('asari');
   await expect(page.locator('meta[name=description]')).toHaveAttribute(
     'content',
     'A web engineer',

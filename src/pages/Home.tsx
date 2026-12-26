@@ -11,7 +11,7 @@ export function Home() {
   const { items } = usePublications();
   return (
     <div className="container home">
-      <PageTitle title={`${profile.name} | ${profile.role}`} />
+      <PageTitle title={profile.name} />
       <section className="hero" aria-labelledby="home-title">
         <div className="hero-identity">
           <h1 id="home-title">{profile.name}</h1>
