@@ -12,10 +12,7 @@ const talksAndAwards = [
 export function About() {
   return (
     <div className="container page reading">
-      <PageTitle
-        title="About | asari"
-        description="asari の経歴、登壇・受賞、参加した技術イベント。"
-      />
+      <PageTitle title="About | asari" />
       <PageIntro title="About" />
       <section className="reading-section" aria-labelledby="profile-heading">
         <h2 id="profile-heading">{profile.name}</h2>

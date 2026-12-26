@@ -23,6 +23,10 @@ test('reads the homepage, project index and every case study', async ({
   });
   await page.goto('/');
   await expect(page).toHaveTitle('asari | Web Engineer');
+  await expect(page.locator('meta[name=description]')).toHaveAttribute(
+    'content',
+    'A web engineer',
+  );
   await expect(
     page.getByRole('heading', { name: 'asari', exact: true }),
   ).toBeVisible();
@@ -41,28 +45,34 @@ test('reads the homepage, project index and every case study', async ({
     fontURLs.every(({ origin }) => origin === new URL(page.url()).origin),
   ).toBe(true);
   await expect(
-    page.getByRole('region', { name: 'Projects' }).getByRole('article'),
+    page.getByRole('region', { name: 'Projects' }).getByRole('listitem'),
   ).toHaveCount(3);
   await expect(
     page
       .getByRole('navigation', { name: 'ソーシャルリンク' })
       .getByRole('link'),
   ).toHaveCount(4);
-  await page.getByRole('link', { name: 'Taskly', exact: true }).click();
+  await page
+    .getByRole('link', { name: '課題・日直管理サービス', exact: true })
+    .click();
   await expect(
-    page.getByRole('heading', { name: 'Taskly', level: 1 }),
+    page.getByRole('heading', { name: '課題・日直管理サービス', level: 1 }),
   ).toBeVisible();
   await expect(page.getByText(/23分47秒から2分26秒/)).toBeVisible();
+  await expect(page.locator('meta[name=description]')).toHaveAttribute(
+    'content',
+    'A web engineer',
+  );
   await expect(page.getByRole('main')).toBeFocused();
   const menu = page.getByRole('navigation', { name: 'メイン' });
   await menu.getByRole('link', { name: 'Projects' }).click();
-  await expect(page.getByRole('article')).toHaveCount(6);
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(6);
   for (const title of [
-    'Audacity Tools',
-    'Eventapo',
-    '企業ガイダンス支援',
-    'Slidev テーマ',
-    'ユキミル',
+    'Audacityの編集・書き出しツール',
+    'イベント管理サービス',
+    '企業ガイダンスの検索・会場案内',
+    '登壇資料のSlidevテーマ',
+    'DCON作品のWeb・AI連携',
   ]) {
     await page.getByRole('link', { name: title, exact: true }).click();
     await expect(
@@ -80,7 +90,7 @@ test('opens a project from a direct URL and restores navigation after 404s', asy
 }) => {
   await page.goto('/projects/eventapo');
   await expect(
-    page.getByRole('heading', { name: 'Eventapo', level: 1 }),
+    page.getByRole('heading', { name: 'イベント管理サービス', level: 1 }),
   ).toBeVisible();
   await page.evaluate(() => history.pushState({}, '', '/projects/unknown'));
   await page.reload();

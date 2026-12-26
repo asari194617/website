@@ -2,19 +2,10 @@ import { useEffect, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
-export function PageTitle({
-  title,
-  description,
-}: {
-  title: string;
-  description: string;
-}) {
+export function PageTitle({ title }: { title: string }) {
   useEffect(() => {
     document.title = title;
-    document
-      .querySelector('meta[name="description"]')
-      ?.setAttribute('content', description);
-  }, [title, description]);
+  }, [title]);
 
   return null;
 }

@@ -1,5 +1,5 @@
 import { useParams } from 'react-router-dom';
-import { ProjectCard } from '../components/ProjectCard';
+import { ProjectList } from '../components/ProjectList';
 import { ExternalLink, PageIntro, PageTitle } from '../components/Sections';
 import { projects } from '../content/projects';
 import { findProject } from '../model/content';
@@ -8,16 +8,9 @@ import { NotFound } from './NotFound';
 export function Projects() {
   return (
     <div className="container page">
-      <PageTitle
-        title="Projects | asari"
-        description="asari が開発したプロジェクトの一覧。"
-      />
+      <PageTitle title="Projects | asari" />
       <PageIntro title="Projects" />
-      <div className="projects-grid">
-        {projects.map((project) => (
-          <ProjectCard key={project.slug} project={project} heading="h2" />
-        ))}
-      </div>
+      <ProjectList projects={projects} heading="h2" />
     </div>
   );
 }
@@ -30,10 +23,7 @@ export function ProjectDetail() {
 
   return (
     <article className="container page reading">
-      <PageTitle
-        title={`${project.title} | asari`}
-        description={project.summary}
-      />
+      <PageTitle title={`${project.title} | asari`} />
       <PageIntro
         title={project.title}
         description={project.summary}

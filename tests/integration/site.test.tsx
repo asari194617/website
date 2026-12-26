@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it } from 'vitest';
 import { App } from '../../src/App';
-import { projects } from '../../src/content/projects';
 
 function renderSite(path = '/') {
-  document.head.innerHTML = '<meta name="description" content="">';
+  document.head.innerHTML =
+    '<meta name="description" content="A web engineer">';
   return render(
     <MemoryRouter initialEntries={[path]}>
       <App />
@@ -19,26 +19,30 @@ describe('portfolio routes', () => {
     const user = userEvent.setup();
     renderSite();
     const selected = within(screen.getByRole('region', { name: 'Projects' }));
-    expect(selected.getAllByRole('article')).toHaveLength(3);
-    await user.click(selected.getByRole('link', { name: 'Taskly' }));
+    expect(selected.getAllByRole('listitem')).toHaveLength(3);
+    await user.click(
+      selected.getByRole('link', { name: '課題・日直管理サービス' }),
+    );
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Taskly' }),
+      screen.getByRole('heading', { level: 1, name: '課題・日直管理サービス' }),
     ).toBeVisible();
     expect(screen.getByRole('main')).toHaveFocus();
     expect(
       screen.getByRole('link', { name: 'Taskly の GitHub' }),
     ).toHaveAttribute('href', 'https://github.com/asari194617/taskly');
-    expect(document.title).toBe('Taskly | asari');
+    expect(document.title).toBe('課題・日直管理サービス | asari');
     expect(document.querySelector('meta[name="description"]')).toHaveAttribute(
       'content',
-      projects[0].summary,
+      'A web engineer',
     );
   });
 
   it('shows all projects and presents the award alongside talks', async () => {
     const user = userEvent.setup();
     renderSite('/projects');
-    expect(screen.getAllByRole('article')).toHaveLength(6);
+    expect(
+      within(screen.getByRole('main')).getAllByRole('listitem'),
+    ).toHaveLength(6);
     expect(
       screen.queryByText('Webサービス、開発ツール、チームでの制作。'),
     ).not.toBeInTheDocument();

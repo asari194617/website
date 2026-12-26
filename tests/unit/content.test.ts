@@ -16,7 +16,9 @@ describe('portfolio content', () => {
   });
 
   it('looks up project slugs and handles unknown routes', () => {
-    expect(findProject('corporate-guidance')?.title).toBe('企業ガイダンス支援');
+    expect(findProject('corporate-guidance')?.title).toBe(
+      '企業ガイダンスの検索・会場案内',
+    );
     expect(findProject('absent')).toBeUndefined();
     expect(findProject(undefined)).toBeUndefined();
   });
