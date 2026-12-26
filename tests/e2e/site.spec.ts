@@ -53,6 +53,10 @@ test('reads the homepage, project index and every case study', async ({
   const avatar = page.getByRole('img', { name: 'asariのプロフィールアイコン' });
   await expect(avatar).toBeVisible();
   await expect(avatar).toHaveJSProperty('naturalWidth', 322);
+  await expect(avatar).toHaveCSS('border-radius', '50%');
+  await expect(
+    page.getByText('Go・TypeScript を中心に', { exact: false }),
+  ).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready);
   const fontURLs = fonts.map((url) => new URL(url));
   expect(
@@ -64,12 +68,29 @@ test('reads the homepage, project index and every case study', async ({
   expect(
     fontURLs.every(({ origin }) => origin === new URL(page.url()).origin),
   ).toBe(true);
+  const featured = page.getByRole('region', { name: 'Projects' });
+  await expect(featured.getByRole('listitem')).toHaveCount(3);
+  await expect(featured.getByText('2分26秒', { exact: true })).toHaveCount(0);
+  const publicationTitle = page
+    .getByRole('region', { name: 'Writing & Talks' })
+    .locator('strong')
+    .first();
   await expect(
-    page.getByRole('region', { name: 'Projects' }).getByRole('listitem'),
-  ).toHaveCount(3);
+    featured.getByRole('link', { name: '課題・日直管理サービス' }),
+  ).toHaveCSS(
+    'font-size',
+    await publicationTitle.evaluate(
+      (title) => getComputedStyle(title).fontSize,
+    ),
+  );
   await expect(
     page
       .getByRole('banner')
+      .getByRole('navigation', { name: 'ソーシャルリンク' }),
+  ).toHaveCount(0);
+  await expect(
+    page
+      .getByRole('contentinfo')
       .getByRole('navigation', { name: 'ソーシャルリンク' })
       .getByRole('link'),
   ).toHaveCount(4);
@@ -110,6 +131,7 @@ test('opens a project from a direct URL and restores navigation after 404s', asy
   page,
 }) => {
   await page.goto('/projects/eventapo');
+  await expect(page.getByText(/チケットのQRコード.*入退場/)).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'イベント管理サービス', level: 1 }),
   ).toBeVisible();
@@ -130,12 +152,14 @@ test('links experience, talks and external articles on mobile', async ({
   await page.setViewportSize({ width: 320, height: 820 });
   await page.goto('/');
   await page.keyboard.press('Tab');
-  await expect(
-    page.getByRole('link', { name: '本文へスキップ' }),
-  ).toBeFocused();
-  await page.keyboard.press('Enter');
-  await expect(page.getByRole('main')).toBeFocused();
+  await expect(page.getByRole('link', { name: 'asari ホーム' })).toBeFocused();
   await page.getByRole('link', { name: '自己紹介' }).click();
+  await expect(page.getByRole('main')).toBeFocused();
+  await expect(
+    page
+      .getByRole('region', { name: 'よく使う技術' })
+      .getByText('TypeScript / React'),
+  ).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Experience' })).toBeVisible();
   await expect(
     page

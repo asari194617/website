@@ -3,8 +3,6 @@ export const profile = {
   avatar: '/asari-avatar.jpeg',
   role: 'Web Engineer',
   location: 'Tokyo, Japan',
-  introduction:
-    'Go・TypeScript を中心に、Webサービスの開発から運用まで取り組んでいます。',
 };
 
 export const socialLinks = [

@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { ArrowUpRight } from 'lucide-react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { siGithub, siQiita, siSpeakerdeck, siX } from 'simple-icons';
 import { profile, socialLinks } from '../content/site';
@@ -38,19 +37,6 @@ export function SiteHeader() {
             </NavLink>
           ))}
         </nav>
-        <nav className="header-social" aria-label="ソーシャルリンク">
-          <ul>
-            {socialLinks.map(({ label, url }) => (
-              <li key={label}>
-                <a href={url} aria-label={label}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                    <path d={socialLogos[label].path} />
-                  </svg>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
       </div>
     </header>
   );
@@ -65,8 +51,10 @@ export function SiteFooter() {
           <ul className="footer-links">
             {socialLinks.map(({ label, url }) => (
               <li key={label}>
-                <a href={url}>
-                  {label} <ArrowUpRight size={13} aria-hidden="true" />
+                <a href={url} aria-label={label}>
+                  <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                    <path d={socialLogos[label].path} />
+                  </svg>
                 </a>
               </li>
             ))}
@@ -91,9 +79,6 @@ export function SiteShell() {
 
   return (
     <>
-      <a className="skip-link" href="#main">
-        本文へスキップ
-      </a>
       <SiteHeader />
       <main id="main" ref={main} tabIndex={-1}>
         <Outlet />

@@ -18,6 +18,19 @@ export const Header: Story = {
     await expect(
       canvas.getByRole('link', { name: 'Projects' }),
     ).toHaveAttribute('href', '/projects');
+    await expect(
+      canvas.queryByRole('navigation', { name: 'ソーシャルリンク' }),
+    ).not.toBeInTheDocument();
+    await userEvent.tab();
+    await expect(
+      canvas.getByRole('link', { name: 'asari ホーム' }),
+    ).toHaveFocus();
+  },
+};
+
+export const Footer: Story = {
+  render: () => <SiteFooter />,
+  play: async ({ canvas }) => {
     for (const [name, href] of Object.entries({
       GitHub: 'https://github.com/asari194617',
       X: 'https://x.com/asari194617',
@@ -31,19 +44,5 @@ export const Header: Story = {
         'true',
       );
     }
-    await userEvent.tab();
-    await expect(
-      canvas.getByRole('link', { name: 'asari ホーム' }),
-    ).toHaveFocus();
-  },
-};
-
-export const Footer: Story = {
-  render: () => <SiteFooter />,
-  play: async ({ canvas }) => {
-    await expect(canvas.getByRole('link', { name: 'GitHub' })).toHaveAttribute(
-      'href',
-      'https://github.com/asari194617',
-    );
   },
 };

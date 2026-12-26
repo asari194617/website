@@ -5,7 +5,6 @@ export type Project = {
   url: string;
   linkLabel: string;
   featured: boolean;
-  highlight?: { value: string; label: string };
   sections: { title: string; paragraphs: string[] }[];
 };
 
@@ -18,7 +17,6 @@ export const projects: Project[] = [
     url: 'https://github.com/asari194617/taskly',
     linkLabel: 'Taskly の GitHub',
     featured: true,
-    highlight: { value: '2分26秒', label: '改善後の CI/CD 実行時間' },
     sections: [
       {
         title: '利用者の課題',
@@ -51,7 +49,6 @@ export const projects: Project[] = [
     url: 'https://github.com/asari194617/audacity-tools',
     linkLabel: 'Audacity Tools の GitHub',
     featured: true,
-    highlight: { value: 'CLI + MCP', label: 'macOS向けヘッドレス処理' },
     sections: [
       {
         title: '利用者の課題',
@@ -76,22 +73,23 @@ export const projects: Project[] = [
   {
     slug: 'eventapo',
     title: 'イベント管理サービス',
-    summary: '主催者がイベントに合わせて申込項目を設定し、申込を管理できます。',
+    summary:
+      'イベントを公開し、参加申込やチケット販売、当日の入退場まで管理できます。',
     url: 'https://eventapo.com/',
     linkLabel: 'Eventapo を開く',
     featured: true,
-    highlight: { value: '企業へ譲渡', label: '開発から運用移管まで' },
     sections: [
       {
         title: '利用者の課題',
         paragraphs: [
-          'イベントごとに必要な申込項目が異なり、集めた情報を主催者の既存の運用にもつなぐ必要がありました。',
+          '主催者は、イベントの告知やチケット販売に加え、当日の受付や入退場も管理します。Eventapoでは、イベントの公開から当日の会場運営まで一つのサービスで行えます。',
         ],
       },
       {
         title: '設計と運用',
         paragraphs: [
           '申込項目をイベントに合わせて設定できるカスタムフォームと、申込後の処理を外部につなぐWebhookを実装しました。',
+          '会場ではチケットのQRコードをスキャンして入退場を記録できます。改札モードでは、参加者の入場状況に応じて入場と退場を自動で切り替えます。参加者への一斉連絡にも対応しています。',
           '企業への移管にあたり、S3のデータ移行を行いました。',
         ],
       },
