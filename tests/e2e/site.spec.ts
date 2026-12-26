@@ -1,6 +1,26 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
+const apiURL = 'https://api.asari194617.com/v1/publications';
+
+test.beforeEach(async ({ page }) => {
+  await page.route(apiURL, (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            title: '以前に公開した記事',
+            source: 'Qiita',
+            kind: '記事',
+            date: '2024-01-20',
+            url: 'https://qiita.com/asari194617/items/older',
+          },
+        ],
+      },
+    }),
+  );
+});
+
 test.afterEach(async ({ page }, testInfo) => {
   if (page.isClosed()) return;
   const coverage = await page.evaluate(
@@ -130,9 +150,25 @@ test('links experience, talks and external articles on mobile', async ({
   await expect(
     page.getByRole('main').getByRole('link', { name: 'Qiita', exact: true }),
   ).toHaveCount(0);
+  await expect(
+    page.getByRole('link', { name: /以前に公開した記事/ }),
+  ).toHaveAttribute('href', 'https://qiita.com/asari194617/items/older');
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBe(320);
+});
+
+test('keeps the featured links when the publication archive is unavailable', async ({
+  page,
+}) => {
+  await page.route(apiURL, (route) => route.fulfill({ status: 503 }));
+  await page.goto('/writing');
+  await expect(page.getByRole('status')).toContainText(
+    '全件を取得できませんでした',
+  );
+  await expect(
+    page.getByRole('link', { name: /宿題と日直を管理するWebサービスを作った/ }),
+  ).toBeVisible();
 });
 
 test('follows the OS color scheme and ignores an old manual preference', async ({

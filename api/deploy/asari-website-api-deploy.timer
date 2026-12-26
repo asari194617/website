@@ -1,0 +1,9 @@
+[Unit]
+Description=Check for a CI-verified asari194617.com API release
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=5min
+
+[Install]
+WantedBy=timers.target

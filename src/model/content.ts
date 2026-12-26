@@ -1,5 +1,5 @@
 import { projects } from '../content/projects';
-import { publications } from '../content/writing';
+import { publications, type Publication } from '../content/writing';
 
 export function featuredProjects() {
   return projects.filter((project) => project.featured);
@@ -9,8 +9,17 @@ export function findProject(slug: string | undefined) {
   return projects.find((project) => project.slug === slug);
 }
 
-export function latestPublications(limit: number) {
-  return [...publications]
+export function latestPublications(
+  limit: number,
+  imported: Publication[] = [],
+) {
+  const byURL = new Map(
+    [...imported, ...publications].map((item) => [
+      item.url ?? item.title,
+      item,
+    ]),
+  );
+  return [...byURL.values()]
     .sort((first, second) => second.date.localeCompare(first.date))
     .slice(0, limit);
 }

@@ -1,0 +1,10 @@
+[Unit]
+Description=Deploy asari194617.com publications API from GitHub main
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+StateDirectory=asari-website-api-deploy
+ExecStart=/opt/asari-website-api/deploy
+TimeoutStartSec=10min

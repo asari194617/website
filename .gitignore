@@ -11,3 +11,5 @@ test-results/
 .dev.vars*
 .DS_Store
 *.tsbuildinfo
+/api/api
+/api/publications.json
