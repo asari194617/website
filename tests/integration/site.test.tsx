@@ -1,8 +1,17 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/App';
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn().mockResolvedValue(Response.json({ items: [] })),
+  );
+});
+
+afterEach(() => vi.unstubAllGlobals());
 
 function renderSite(path = '/') {
   document.head.innerHTML =
@@ -76,6 +85,39 @@ describe('portfolio routes', () => {
     expect(
       within(screen.getByRole('contentinfo')).getByRole('link', {
         name: 'Qiita',
+      }),
+    ).toBeVisible();
+  });
+
+  it('includes articles older than the featured links', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(
+      Response.json({
+        items: [
+          {
+            title: '以前に公開した記事',
+            source: 'Qiita',
+            kind: '記事',
+            date: '2024-01-20',
+            url: 'https://qiita.com/asari194617/items/older',
+          },
+        ],
+      }),
+    );
+    renderSite('/writing');
+    expect(
+      await screen.findByRole('link', { name: /以前に公開した記事/ }),
+    ).toBeVisible();
+  });
+
+  it('leaves the featured links available when the publications API fails', async () => {
+    vi.mocked(fetch).mockResolvedValueOnce(new Response('', { status: 503 }));
+    renderSite('/writing');
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '全件を取得できませんでした',
+    );
+    expect(
+      screen.getByRole('link', {
+        name: /宿題と日直を管理するWebサービスを作った/,
       }),
     ).toBeVisible();
   });

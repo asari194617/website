@@ -90,15 +90,40 @@ jobs:
           path: storybook-static/
           retention-days: 14
 
+  go-api:
+    name: Go API
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: api
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: api/go.mod
+          cache: false
+      - run: test -z "$(gofmt -l .)"
+      - run: go vet ./...
+      - run: go test -race -coverprofile="$RUNNER_TEMP/api.cover" ./...
+      - name: Check API coverage
+        run: |
+          go tool cover -func="$RUNNER_TEMP/api.cover" | awk '
+            /^total:/ { print; checked = 1; passed = ($3 + 0 >= 80) }
+            END { exit !(checked && passed) }
+          '
+      - run: go build ./...
+
   required:
     name: Required CI
     runs-on: ubuntu-latest
     if: always()
-    needs: [quality, coverage, storybook]
+    needs: [quality, coverage, storybook, go-api]
     steps:
       - name: Check all required jobs
         env:
           QUALITY: ${{ needs.quality.result }}
           COVERAGE: ${{ needs.coverage.result }}
           STORYBOOK: ${{ needs.storybook.result }}
-        run: test "$QUALITY,$COVERAGE,$STORYBOOK" = success,success,success
+          GO_API: ${{ needs.go-api.result }}
+        run: test "$QUALITY,$COVERAGE,$STORYBOOK,$GO_API" = success,success,success,success

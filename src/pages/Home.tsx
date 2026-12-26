@@ -5,8 +5,10 @@ import { PublicationList } from '../components/PublicationList';
 import { PageTitle, SectionHeading } from '../components/Sections';
 import { profile } from '../content/site';
 import { featuredProjects, latestPublications } from '../model/content';
+import { usePublications } from '../model/usePublications';
 
 export function Home() {
+  const { items } = usePublications();
   return (
     <div className="container home">
       <PageTitle title={`${profile.name} | ${profile.role}`} />
@@ -48,7 +50,7 @@ export function Home() {
           title="Writing & Talks"
           link={{ to: '/writing', label: '記事・登壇一覧' }}
         />
-        <PublicationList items={latestPublications(3)} />
+        <PublicationList items={latestPublications(3, items)} />
       </section>
     </div>
   );

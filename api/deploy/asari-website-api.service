@@ -1,0 +1,21 @@
+[Unit]
+Description=asari194617.com publications API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+DynamicUser=yes
+StateDirectory=asari-website-api
+Environment=LISTEN_ADDR=127.0.0.1:18082
+Environment=PUBLICATIONS_FILE=/var/lib/asari-website-api/publications.json
+ExecStart=/opt/asari-website-api/api
+Restart=on-failure
+RestartSec=5s
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target
