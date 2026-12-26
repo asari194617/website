@@ -1,0 +1,9 @@
+package-lock.json
+dist
+dist-e2e
+storybook-static
+coverage
+playwright-report
+test-results
+.cloudflare
+.wrangler
