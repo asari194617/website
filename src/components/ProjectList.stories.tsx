@@ -27,7 +27,7 @@ export const Featured: Story = {
     const link = canvas.getByRole('link', { name: '課題・日直管理サービス' });
     await expect(link).toHaveAttribute('href', '/projects/taskly');
     await expect(canvas.getAllByRole('listitem')).toHaveLength(3);
-    await expect(canvas.getByText('2分26秒')).toBeVisible();
+    await expect(canvas.queryByText('2分26秒')).not.toBeInTheDocument();
     await userEvent.tab();
     await expect(link).toHaveFocus();
   },

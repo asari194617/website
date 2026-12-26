@@ -11,7 +11,7 @@ export function ProjectList({
 }) {
   return (
     <ul className="project-list">
-      {projects.map(({ slug, title, summary, highlight }) => (
+      {projects.map(({ slug, title, summary }) => (
         <li className="project-row" key={slug}>
           <div className="project-description">
             <Heading>
@@ -21,12 +21,6 @@ export function ProjectList({
             </Heading>
             <p>{summary}</p>
           </div>
-          {highlight && (
-            <p className="project-outcome">
-              <strong>{highlight.value}</strong>
-              <span>{highlight.label}</span>
-            </p>
-          )}
           <ArrowUpRight className="project-icon" size={18} aria-hidden="true" />
         </li>
       ))}

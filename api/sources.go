@@ -47,7 +47,7 @@ func (s sources) read(ctx context.Context, endpoint string, decode func(io.Reade
 	if err != nil {
 		return err
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("%s returned HTTP %d", req.URL.Host, resp.StatusCode)
 	}
@@ -155,26 +155,26 @@ func (s sources) allQiita(ctx context.Context) ([]publication, error) {
 		}
 		if len(articles) < pageSize {
 			if total > len(items) {
-				return nil, errors.New("Qiita archive returned fewer articles than its total count")
+				return nil, errors.New("article count was smaller than the total reported by Qiita")
 			}
 			return items, nil
 		}
 	}
-	return nil, errors.New("Qiita archive exceeded its pagination limit")
+	return nil, errors.New("pagination limit exceeded for the Qiita archive")
 }
 
 func (s sources) fetch(ctx context.Context) ([]publication, error) {
 	recent, err := s.atom(ctx, s.qiita, "Qiita", "記事", "qiita.com", "/asari194617/items/")
 	if err != nil {
-		return nil, fmt.Errorf("Qiita feed: %w", err)
+		return nil, fmt.Errorf("read Qiita feed: %w", err)
 	}
 	archive, err := s.allQiita(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("Qiita archive: %w", err)
+		return nil, fmt.Errorf("read Qiita archive: %w", err)
 	}
 	talks, err := s.atom(ctx, s.speaker, "Speaker Deck", "登壇", "speakerdeck.com", "/asari194617/")
 	if err != nil {
-		return nil, fmt.Errorf("Speaker Deck feed: %w", err)
+		return nil, fmt.Errorf("read Speaker Deck feed: %w", err)
 	}
 	return append(append(recent, archive...), talks...), nil
 }

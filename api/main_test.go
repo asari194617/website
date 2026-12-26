@@ -28,12 +28,16 @@ func TestArchiveAndFeedsAreMergedAndCached(t *testing.T) {
 			w.WriteHeader(http.StatusBadGateway)
 			return
 		}
-		fmt.Fprintf(w, `<feed xmlns="http://www.w3.org/2005/Atom">%s</feed>`,
-			atomEntry("Feed title", testInstant, "https://qiita.com/asari194617/items/1?utm_source=rss", "updated"))
+		entry := atomEntry("Feed title", testInstant, "https://qiita.com/asari194617/items/1?utm_source=rss", "updated")
+		if _, err := fmt.Fprintf(w, `<feed xmlns="http://www.w3.org/2005/Atom">%s</feed>`, entry); err != nil {
+			t.Error(err)
+		}
 	})
 	mux.HandleFunc("/speaker-feed", func(w http.ResponseWriter, _ *http.Request) {
-		fmt.Fprintf(w, `<feed xmlns="http://www.w3.org/2005/Atom">%s</feed>`,
-			atomEntry("A talk", "2026-01-01T00:00:00+09:00", "https://speakerdeck.com/asari194617/talk", "published"))
+		entry := atomEntry("A talk", "2026-01-01T00:00:00+09:00", "https://speakerdeck.com/asari194617/talk", "published")
+		if _, err := fmt.Fprintf(w, `<feed xmlns="http://www.w3.org/2005/Atom">%s</feed>`, entry); err != nil {
+			t.Error(err)
+		}
 	})
 	mux.HandleFunc("/archive", func(w http.ResponseWriter, r *http.Request) {
 		page, err := strconv.Atoi(r.URL.Query().Get("page"))
@@ -135,7 +139,9 @@ func TestInvalidSourceDataDoesNotBecomeLinks(t *testing.T) {
 func TestIncompleteArchiveIsRejected(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Total-Count", "2")
-		fmt.Fprint(w, "[]")
+		if _, err := fmt.Fprint(w, "[]"); err != nil {
+			t.Error(err)
+		}
 	}))
 	defer server.Close()
 	source := sources{client: server.Client(), archive: server.URL}

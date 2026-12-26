@@ -71,7 +71,7 @@ func (s *service) refresh(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(file.Name())
+	defer func() { _ = os.Remove(file.Name()) }()
 	writeErr := json.NewEncoder(file).Encode(current)
 	if err := errors.Join(writeErr, file.Close()); err != nil {
 		return err

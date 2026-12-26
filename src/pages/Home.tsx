@@ -28,7 +28,6 @@ export function Home() {
           <p className="hero-location">
             <MapPin size={15} aria-hidden="true" /> {profile.location}
           </p>
-          <p className="hero-bio">{profile.introduction}</p>
           <Link className="text-link" to="/about">
             自己紹介 <ArrowRight size={16} aria-hidden="true" />
           </Link>
