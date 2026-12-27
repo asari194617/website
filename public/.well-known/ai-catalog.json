@@ -1,0 +1,16 @@
+{
+  "specVersion": "1.0",
+  "entries": [
+    {
+      "identifier": "urn:air:asari194617.com:publications:api",
+      "displayName": "asari の記事・登壇 API",
+      "type": "application/json",
+      "url": "https://api.asari194617.com/v1/publications",
+      "description": "asari が Qiita で公開した記事と Speaker Deck で公開した登壇資料のタイトル、公開日、リンクを返します。",
+      "representativeQueries": [
+        "asari の Qiita 記事を探す",
+        "asari が公開した登壇資料を一覧で見る"
+      ]
+    }
+  ]
+}

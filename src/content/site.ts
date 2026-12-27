@@ -1,6 +1,5 @@
 export const profile = {
   name: 'asari',
-  avatar: '/asari-avatar.jpeg',
   role: 'Web Engineer',
   location: 'Tokyo, Japan',
 };

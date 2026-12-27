@@ -1,7 +1,17 @@
 import { mkdir, writeFile } from 'node:fs/promises';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 
 const apiURL = 'https://api.asari194617.com/v1/publications';
+
+async function expectAvatarVariant(avatar: Locator, width: number) {
+  await expect
+    .poll(() =>
+      avatar.evaluate((image: HTMLImageElement) =>
+        image.naturalWidth > 0 ? image.currentSrc : '',
+      ),
+    )
+    .toMatch(new RegExp(`asari-avatar-${width}-[^/]+\\.webp$`));
+}
 
 test.beforeEach(async ({ page }) => {
   await page.route(apiURL, (route) =>
@@ -39,7 +49,7 @@ test.afterEach(async ({ page }, testInfo) => {
   );
 });
 
-test('loads the home font first and fetches only needed Japanese subsets', async ({
+test('limits the home font download even after new Japanese articles arrive', async ({
   page,
 }, testInfo) => {
   const titles = [
@@ -107,8 +117,7 @@ test('loads the home font first and fetches only needed Japanese subsets', async
       await expect(page.getByText(title, { exact: true })).toBeVisible();
     }
     const withArticles = await japaneseFonts();
-    expect(byteCount(withArticles)).toBeGreaterThan(byteCount(initial));
-    expect(byteCount(withArticles)).toBeLessThan(200_000);
+    expect(withArticles).toEqual(initial);
 
     await page.getByRole('link', { name: 'About', exact: true }).click();
     await expect(
@@ -147,7 +156,7 @@ test('reads the homepage, project index and every case study', async ({
   ).toBeVisible();
   const avatar = page.getByRole('img', { name: 'asariのプロフィールアイコン' });
   await expect(avatar).toBeVisible();
-  await expect(avatar).toHaveJSProperty('naturalWidth', 322);
+  await expectAvatarVariant(avatar, 160);
   await expect(avatar).toHaveCSS('border-radius', '50%');
   await expect(
     page.getByText('Go・TypeScript を中心に', { exact: false }),
@@ -247,6 +256,14 @@ test('links experience, talks and external articles on mobile', async ({
 }) => {
   await page.setViewportSize({ width: 320, height: 820 });
   await page.goto('/');
+  await expectAvatarVariant(
+    page.getByRole('banner').locator('.wordmark-avatar'),
+    64,
+  );
+  await expectAvatarVariant(
+    page.getByRole('img', { name: 'asariのプロフィールアイコン' }),
+    96,
+  );
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'asari ホーム' })).toBeFocused();
   await page.getByRole('link', { name: '自己紹介' }).click();

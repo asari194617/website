@@ -32,6 +32,8 @@ export const notFoundPage = {
   description: 'URLを確認するか、ホームから目的のページを探してください。',
 };
 
+export const shareImage = '/asari-avatar.jpeg';
+
 export const projectRoute = `${pages.projects.path}/:slug`;
 
 export function projectPath(slug: string) {

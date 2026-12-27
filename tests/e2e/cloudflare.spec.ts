@@ -1,7 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { pages, projectPage, siteURL } from '../../src/content/pages';
+import {
+  pages,
+  projectPage,
+  shareImage,
+  siteURL,
+} from '../../src/content/pages';
 import { projects } from '../../src/content/projects';
-import { profile } from '../../src/content/site';
 
 const publicPages = [...Object.values(pages), ...projects.map(projectPage)];
 
@@ -17,6 +21,17 @@ for (const { path, title, description } of publicPages) {
       page.getByRole('heading', { name: title, level: 1 }),
     ).toBeVisible();
     await expect(page).toHaveTitle(pageTitle);
+    await expect(page.locator('.header-inner')).toHaveCSS('display', 'flex');
+    for (const avatar of await page
+      .locator('.wordmark-avatar, .hero-avatar')
+      .all()) {
+      await expect
+        .poll(() =>
+          avatar.evaluate((image: HTMLImageElement) => image.naturalWidth),
+        )
+        .toBeGreaterThan(0);
+      await expect(avatar).toHaveAttribute('src', /^\/assets\/asari-avatar-/);
+    }
     await expect(page.locator('meta[name=description]')).toHaveAttribute(
       'content',
       description,
@@ -31,7 +46,7 @@ for (const { path, title, description } of publicPages) {
       description,
       url: siteURL(path),
       type: 'website',
-      image: siteURL(profile.avatar),
+      image: siteURL(shareImage),
     };
     for (const [property, content] of Object.entries(openGraph)) {
       await expect(
@@ -75,4 +90,39 @@ test('shows bundled articles even without JavaScript or the API', async ({
   await expect(
     page.getByRole('link', { name: /宿題と日直を管理するWebサービスを作った/ }),
   ).toBeVisible();
+});
+
+test.describe('with JavaScript', () => {
+  test.use({ javaScriptEnabled: true });
+
+  test('hydrates a prerendered project and keeps the head in sync with navigation', async ({
+    page,
+  }) => {
+    const pageErrors: string[] = [];
+    let documentRequests = 0;
+    page.on('pageerror', (error) => pageErrors.push(error.message));
+    page.on('request', (request) => {
+      if (request.isNavigationRequest()) documentRequests++;
+    });
+
+    const response = await page.goto('/projects/eventapo');
+    expect(response?.status()).toBe(200);
+    await expect(page).toHaveTitle('イベント管理サービス | asari');
+    await page
+      .getByRole('navigation', { name: 'メイン' })
+      .getByRole('link', { name: 'About' })
+      .click();
+    await expect(page).toHaveTitle('About | asari');
+    const canonical = page.locator('link[rel=canonical]');
+    await expect(canonical).toHaveAttribute('href', siteURL('/about'));
+
+    await page.goBack();
+    await expect(page).toHaveTitle('イベント管理サービス | asari');
+    await expect(canonical).toHaveAttribute(
+      'href',
+      siteURL('/projects/eventapo'),
+    );
+    expect(documentRequests).toBe(1);
+    expect(pageErrors).toEqual([]);
+  });
 });

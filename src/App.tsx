@@ -1,3 +1,4 @@
+import { lazy, type ComponentType } from 'react';
 import { matchPath, Route, Routes, useLocation } from 'react-router-dom';
 import { SiteShell } from './components/SiteShell';
 import { pages, projectRoute } from './content/pages';
@@ -5,13 +6,33 @@ import {
   PublicationsContext,
   usePublicationRequest,
 } from './model/usePublications';
-import { About } from './pages/About';
 import { Home } from './pages/Home';
 import { NotFound } from './pages/NotFound';
-import { ProjectDetail, Projects } from './pages/Projects';
 import { Writing } from './pages/Writing';
 
-export function App() {
+const routeLoaders = [
+  { path: pages.about.path, load: () => import('./pages/About') },
+  { path: pages.projects.path, load: () => import('./pages/Projects') },
+  { path: projectRoute, load: () => import('./pages/ProjectDetail') },
+];
+
+const lazyRoutes = routeLoaders.map(({ path, load }) => ({
+  path,
+  Component: lazy(load),
+}));
+
+type LoadedRoute = { path: string; Component: ComponentType };
+
+export async function loadRoute(
+  pathname: string,
+): Promise<LoadedRoute | undefined> {
+  const route = routeLoaders.find(({ path }) => matchPath(path, pathname));
+  if (route) {
+    return { path: route.path, Component: (await route.load()).default };
+  }
+}
+
+export function App({ initialRoute }: { initialRoute?: LoadedRoute }) {
   const location = useLocation();
   const loadsPublications =
     matchPath(pages.home.path, location.pathname) ||
@@ -25,9 +46,11 @@ export function App() {
       <Routes>
         <Route element={<SiteShell />}>
           <Route index element={<Home />} />
-          <Route path={pages.about.path} element={<About />} />
-          <Route path={pages.projects.path} element={<Projects />} />
-          <Route path={projectRoute} element={<ProjectDetail />} />
+          {lazyRoutes.map(({ path, Component }) => {
+            const Page =
+              initialRoute?.path === path ? initialRoute.Component : Component;
+            return <Route key={path} path={path} element={<Page />} />;
+          })}
           <Route path={pages.writing.path} element={<Writing />} />
           <Route path="*" element={<NotFound />} />
         </Route>

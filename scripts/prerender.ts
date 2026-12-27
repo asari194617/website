@@ -1,3 +1,4 @@
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runnerImport, type Plugin } from 'vite';
 
@@ -26,9 +27,29 @@ export function prerenderPages(): Plugin {
         const entry = fileURLToPath(
           new URL('./render-pages.tsx', import.meta.url),
         );
+        const clientAssets = new Map<string, string>();
+        for (const output of Object.values(bundle)) {
+          if (output.type !== 'asset') continue;
+          for (const source of output.originalFileNames) {
+            clientAssets.set(resolve(source), `/${output.fileName}`);
+          }
+        }
         const { module } = await runnerImport<typeof import('./render-pages')>(
           entry,
-          { mode: 'production' },
+          {
+            mode: 'production',
+            plugins: [
+              {
+                name: 'prerender-client-assets',
+                enforce: 'pre',
+                load(id) {
+                  const assetURL = clientAssets.get(id.split('?', 1)[0]);
+                  if (assetURL)
+                    return `export default ${JSON.stringify(assetURL)}`;
+                },
+              },
+            ],
+          },
         );
 
         const renderHTML = (path?: string) => {
