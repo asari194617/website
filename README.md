@@ -16,7 +16,9 @@ npm run storybook
 
 ## フォント
 
-Inter の Latin 版と Noto Sans JP のサブセットをビルドに同梱し、Workers Static Assets から配信します。日本語の字を追加したときは、[固定バージョンの Noto Sans JP](https://github.com/google/fonts/tree/295d98a7a0c17c68f1341eaeea354e7960ea70d3/ofl/notosansjp) をダウンロードし、サブセットを更新します。
+Inter の Latin 版と Noto Sans JP のサブセットをビルドに同梱し、Workers Static Assets から配信します。Noto Sans JP はホームの共通文字と、その他の文字を Unicode の順番に分割し、ブラウザは表示する字のファイルだけを取得します。サブセットにない字は、OS の日本語フォントにフォールバックします。
+
+日本語の字やホームの掲載内容を変えたときは、[固定バージョンの Noto Sans JP](https://github.com/google/fonts/tree/295d98a7a0c17c68f1341eaeea354e7960ea70d3/ofl/notosansjp) をダウンロードし、`.node-version` の Node.js と Python で再生成します。生成された `src/assets/fonts/` の WOFF2 と CSS を一緒にコミットします。
 
 ```sh
 python3 -m pip install 'fonttools[woff]'

@@ -34,6 +34,96 @@ test.afterEach(async ({ page }, testInfo) => {
   );
 });
 
+test('loads the home font first and fetches only needed Japanese subsets', async ({
+  page,
+}, testInfo) => {
+  const titles = [
+    'AIがAudacityを扱えるよう、CLIとMCPサーバーを作った',
+    '既存のユーザーを残したまま認証基盤を分離した',
+    'さくらインターネットのインターンに参加した 𠮷',
+  ];
+  let release = () => {};
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(apiURL, async (route) => {
+    await pending;
+    await route.fulfill({
+      json: {
+        items: titles.map((title, index) => ({
+          title,
+          source: 'Qiita',
+          kind: '記事',
+          date: '2026-12-25',
+          url: `https://qiita.com/asari194617/items/font-test-${index}`,
+        })),
+      },
+    });
+  });
+
+  const japaneseFonts = () =>
+    page.evaluate(async () => {
+      await document.fonts.ready;
+      return (
+        performance.getEntriesByType('resource') as PerformanceResourceTiming[]
+      )
+        .filter(({ name }) => {
+          const url = new URL(name);
+          return (
+            url.origin === location.origin &&
+            url.pathname.includes('/noto-sans-jp-')
+          );
+        })
+        .map(({ name, transferSize }) => ({
+          file: new URL(name).pathname.split('/').at(-1),
+          transferSize,
+        }));
+    });
+  const byteCount = (fonts: Awaited<ReturnType<typeof japaneseFonts>>) =>
+    fonts.reduce((sum, font) => sum + font.transferSize, 0);
+
+  try {
+    await page.goto('/');
+    await expect(
+      page.getByRole('heading', { name: '課題・日直管理サービス' }),
+    ).toBeVisible();
+    const initial = await japaneseFonts();
+    expect(initial).toEqual([
+      {
+        file: expect.stringContaining('noto-sans-jp-home'),
+        transferSize: expect.any(Number),
+      },
+    ]);
+    expect(byteCount(initial)).toBeGreaterThan(0);
+    expect(byteCount(initial)).toBeLessThan(80_000);
+
+    release();
+    for (const title of titles) {
+      await expect(page.getByText(title, { exact: true })).toBeVisible();
+    }
+    const withArticles = await japaneseFonts();
+    expect(byteCount(withArticles)).toBeGreaterThan(byteCount(initial));
+    expect(byteCount(withArticles)).toBeLessThan(200_000);
+
+    await page.getByRole('link', { name: 'About', exact: true }).click();
+    await expect(
+      page.getByRole('heading', { name: '参加した技術イベント' }),
+    ).toBeVisible();
+    const withAbout = await japaneseFonts();
+    expect(byteCount(withAbout)).toBeGreaterThan(byteCount(withArticles));
+    expect(
+      withAbout.filter(({ file }) => file?.includes('noto-sans-jp-home')),
+    ).toHaveLength(1);
+
+    await testInfo.attach('Japanese font transfer sizes', {
+      body: JSON.stringify({ initial, withArticles, withAbout }, null, 2),
+      contentType: 'application/json',
+    });
+  } finally {
+    release();
+  }
+});
+
 test('reads the homepage, project index and every case study', async ({
   page,
 }) => {
