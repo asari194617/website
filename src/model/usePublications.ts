@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { Location } from 'react-router-dom';
 import type { Publication } from '../content/writing';
+import { parsePublications } from './publicationsResponse';
 
 export const publicationsURL = 'https://api.asari194617.com/v1/publications';
 
@@ -50,11 +51,9 @@ export function usePublicationRequest(location: Location | null): Publications {
           signal: controller.signal,
         });
         if (!response.ok) throw new Error('Publication request failed');
-        const result = (await response.json()) as { items: Publication[] };
-        if (!Array.isArray(result.items))
-          throw new Error('Missing publications');
+        const items = parsePublications(await response.json());
         if (!controller.signal.aborted)
-          setArchive({ items: result.items, location, failed: false });
+          setArchive({ items, location, failed: false });
       } catch {
         if (!controller.signal.aborted) markFailed();
       } finally {
