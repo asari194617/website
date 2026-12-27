@@ -126,17 +126,21 @@ func (s sources) allQiita(ctx context.Context) ([]publication, error) {
 	}
 	const pageSize = 100
 	items := []publication{}
+	seen := make(map[string]struct{})
+	var total *int
 	for page := 1; page <= 100; page++ {
 		var articles []article
-		var total int
 		endpoint := fmt.Sprintf("%s?page=%d&per_page=%d", s.archive, page, pageSize)
 		err := s.read(ctx, endpoint, func(body io.Reader, headers http.Header) error {
-			if headers.Get("Total-Count") != "" {
-				var err error
-				total, err = strconv.Atoi(headers.Get("Total-Count"))
-				if err != nil || total < 0 {
+			if value := headers.Get("Total-Count"); value != "" {
+				count, err := strconv.Atoi(value)
+				if err != nil || count < 0 {
 					return errors.New("invalid Qiita total count")
 				}
+				if total != nil && count != *total {
+					return fmt.Errorf("Qiita total count changed from %d to %d on page %d", *total, count, page)
+				}
+				total = &count
 			}
 			return json.NewDecoder(body).Decode(&articles)
 		})
@@ -148,13 +152,22 @@ func (s sources) allQiita(ctx context.Context) ([]publication, error) {
 			if err != nil {
 				return nil, err
 			}
+			if _, duplicate := seen[item.URL]; duplicate {
+				return nil, fmt.Errorf("duplicate Qiita archive article %s on page %d", item.URL, page)
+			}
+			seen[item.URL] = struct{}{}
 			items = append(items, item)
 		}
-		if total > 0 && len(items) >= total {
-			return items, nil
+		if total != nil {
+			switch {
+			case len(items) > *total:
+				return nil, errors.New("article count exceeded the total reported by Qiita")
+			case len(items) == *total:
+				return items, nil
+			}
 		}
 		if len(articles) < pageSize {
-			if total > len(items) {
+			if total != nil {
 				return nil, errors.New("article count was smaller than the total reported by Qiita")
 			}
 			return items, nil
