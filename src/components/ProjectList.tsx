@@ -6,7 +6,7 @@ export function ProjectList({
   projects,
   heading: Heading = 'h3',
 }: {
-  projects: Project[];
+  projects: readonly Project[];
   heading?: 'h2' | 'h3';
 }) {
   return (

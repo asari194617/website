@@ -9,7 +9,7 @@ const talksAndAwards = [
   award,
 ];
 
-export function About() {
+export default function About() {
   return (
     <div className="container page reading">
       <PageTitle title="About | asari" />

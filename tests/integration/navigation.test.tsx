@@ -12,7 +12,7 @@ it.each([
   ['/writing', 'Writing & Talks', 'Writing'],
 ])(
   'marks the current page in the main navigation for %s',
-  (path, heading, current) => {
+  async (path, heading, current) => {
     vi.stubGlobal(
       'fetch',
       vi.fn().mockResolvedValue(Response.json({ items: [] })),
@@ -24,7 +24,7 @@ it.each([
     );
 
     expect(
-      screen.getByRole('heading', { level: 1, name: heading }),
+      await screen.findByRole('heading', { level: 1, name: heading }),
     ).toBeVisible();
     const navigation = within(
       screen.getByRole('navigation', { name: 'メイン' }),

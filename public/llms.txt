@@ -1,0 +1,14 @@
+# asari
+
+> Web エンジニア asari の個人サイトです。プロフィール、開発実績、公開した記事や登壇資料を掲載しています。
+
+## サイト
+
+- [ホーム](https://asari194617.com/): 主な開発実績と最近の記事・登壇。
+- [プロフィール](https://asari194617.com/about): 経歴と参加した技術イベント。
+- [プロジェクト](https://asari194617.com/projects): 開発したサービスとツールの事例。
+- [記事・登壇](https://asari194617.com/writing): Qiita の記事、Speaker Deck の登壇資料、受賞歴。
+
+## Optional
+
+- [記事・登壇 API](https://api.asari194617.com/v1/publications): 公開した記事と登壇資料のリンクを JSON で返します。
