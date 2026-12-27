@@ -1,4 +1,5 @@
 import { ArrowRight, MapPin } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ProjectList } from '../components/ProjectList';
 import { PublicationList } from '../components/PublicationList';
@@ -9,6 +10,10 @@ import { usePublications } from '../model/usePublications';
 
 export function Home() {
   const { items } = usePublications();
+  const [itemsWhileFocused, setItemsWhileFocused] = useState<
+    typeof items | null
+  >(null);
+
   return (
     <div className="container home">
       <PageTitle title={profile.name} />
@@ -49,7 +54,18 @@ export function Home() {
           title="Writing & Talks"
           link={{ to: '/writing', label: '記事・登壇一覧' }}
         />
-        <PublicationList items={latestPublications(3, items)} />
+        <div
+          onFocus={() => setItemsWhileFocused((snapshot) => snapshot ?? items)}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget)) {
+              setItemsWhileFocused(null);
+            }
+          }}
+        >
+          <PublicationList
+            items={latestPublications(3, itemsWhileFocused ?? items)}
+          />
+        </div>
       </section>
     </div>
   );
