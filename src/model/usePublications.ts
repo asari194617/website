@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Publication } from '../content/writing';
+import { parsePublications } from './publicationsResponse';
 
 export const publicationsURL = 'https://api.asari194617.com/v1/publications';
 
@@ -20,10 +21,7 @@ export function usePublications() {
           signal: controller.signal,
         });
         if (!response.ok) throw new Error('Publication request failed');
-        const result = (await response.json()) as { items: Publication[] };
-        if (!Array.isArray(result.items))
-          throw new Error('Missing publications');
-        setItems(result.items);
+        setItems(parsePublications(await response.json()));
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       } finally {
