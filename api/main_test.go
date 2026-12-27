@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -87,6 +88,14 @@ func TestArchiveAndFeedsAreMergedAndCached(t *testing.T) {
 	if response.Code != 200 || response.Header().Get("Access-Control-Allow-Origin") != siteOrigin {
 		t.Fatalf("unexpected allowed response: %d %v", response.Code, response.Header())
 	}
+	for key, want := range map[string]string{
+		"Vary": "Origin", "Content-Type": "application/json; charset=utf-8",
+		"Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff",
+	} {
+		if got := response.Header().Get(key); got != want {
+			t.Errorf("%s: got %q, want %q", key, got, want)
+		}
+	}
 	var result snapshot
 	if err := json.Unmarshal(response.Body.Bytes(), &result); err != nil {
 		t.Fatal(err)
@@ -107,6 +116,9 @@ func TestArchiveAndFeedsAreMergedAndCached(t *testing.T) {
 	}
 	if !api.current.Load().UpdatedAt.Equal(result.UpdatedAt) {
 		t.Fatal("refresh failure changed the live snapshot")
+	}
+	if got := request("GET", "/v1/publications", siteOrigin); !bytes.Equal(got.Body.Bytes(), response.Body.Bytes()) {
+		t.Fatal("refresh failure changed the response body")
 	}
 	restarted := &service{path: api.path}
 	if err := restarted.load(); err != nil {
