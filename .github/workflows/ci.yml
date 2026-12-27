@@ -123,6 +123,8 @@ jobs:
             END { exit !(checked && passed) }
           '
       - run: go build ./...
+      - name: Test API build input tracking
+        run: bash deploy/tests/build-inputs.sh
 
   required:
     name: Required CI
