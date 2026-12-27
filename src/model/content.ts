@@ -9,17 +9,24 @@ export function findProject(slug: string | undefined) {
   return projects.find((project) => project.slug === slug);
 }
 
+export function publicationKey({
+  url,
+  kind,
+  source,
+  title,
+  date,
+}: Publication) {
+  return url ? `url:${url}` : JSON.stringify([kind, source, title, date]);
+}
+
 export function latestPublications(
   limit: number,
   imported: Publication[] = [],
 ) {
-  const byURL = new Map(
-    [...imported, ...publications].map((item) => [
-      item.url ?? item.title,
-      item,
-    ]),
+  const byKey = new Map(
+    [...imported, ...publications].map((item) => [publicationKey(item), item]),
   );
-  return [...byURL.values()]
+  return [...byKey.values()]
     .sort((first, second) => second.date.localeCompare(first.date))
     .slice(0, limit);
 }
