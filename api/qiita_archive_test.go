@@ -35,7 +35,7 @@ func TestArchivePageConsistency(t *testing.T) {
 		{"valid last page with count", "101", articleURL + "101", ""},
 		{"valid last page without count", "", articleURL + "101", ""},
 		{"last page missing article", "101", "", "article count was smaller"},
-		{"last page reports contradictory count", "100", "", "Qiita total count changed"},
+		{"last page reports contradictory count", "100", "", "total count reported by Qiita changed"},
 	}
 
 	for _, tc := range cases {

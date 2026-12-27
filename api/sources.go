@@ -138,7 +138,7 @@ func (s sources) allQiita(ctx context.Context) ([]publication, error) {
 					return errors.New("invalid Qiita total count")
 				}
 				if total != nil && count != *total {
-					return fmt.Errorf("Qiita total count changed from %d to %d on page %d", *total, count, page)
+					return fmt.Errorf("total count reported by Qiita changed from %d to %d on page %d", *total, count, page)
 				}
 				total = &count
 			}
