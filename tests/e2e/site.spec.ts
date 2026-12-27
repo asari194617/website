@@ -291,6 +291,36 @@ test('keeps the featured links when the publication archive is unavailable', asy
   ).toBeVisible();
 });
 
+test('keeps the navigation and featured links with an invalid article date', async ({
+  page,
+}) => {
+  await page.route(apiURL, (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            title: 'Invalid article',
+            source: 'Qiita',
+            kind: '記事',
+            date: '2025-02-29',
+            url: 'https://qiita.com/asari194617/items/invalid-date',
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto('/writing');
+  await expect(page.getByRole('status')).toContainText(
+    '全件を取得できませんでした',
+  );
+  const featuredArticle = page.getByRole('link', {
+    name: /宿題と日直を管理するWebサービスを作った/,
+  });
+  await expect(featuredArticle).toBeVisible();
+  await page.getByRole('link', { name: 'asari ホーム' }).click();
+  await expect(featuredArticle).toBeVisible();
+});
+
 test('follows the OS color scheme and ignores an old manual preference', async ({
   page,
 }) => {
@@ -316,4 +346,64 @@ test('shows the 404 page for an unknown site address', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'ページが見つかりません' }),
   ).toBeVisible();
+});
+
+test('retains keyboard focus while newer articles arrive on the homepage', async ({
+  page,
+}) => {
+  let releaseResponse!: () => void;
+  const responseReady = new Promise<void>((resolve) => {
+    releaseResponse = resolve;
+  });
+  const newTitle = 'ホームに追加する新着記事';
+  await page.route(apiURL, async (route) => {
+    await responseReady;
+    await route.fulfill({
+      json: {
+        items: [
+          {
+            title: newTitle,
+            source: 'Qiita',
+            kind: '記事',
+            date: '2026-12-25',
+            url: 'https://qiita.com/asari194617/items/new',
+          },
+        ],
+      },
+    });
+  });
+
+  try {
+    await page.goto('/');
+    const writing = page.getByRole('region', { name: 'Writing & Talks' });
+    const links = writing.getByRole('list').getByRole('link');
+    const oldest = writing.getByRole('link', {
+      name: /宿題と日直を管理するWebサービスを作った/,
+    });
+    const originalHref =
+      'https://qiita.com/asari194617/items/b033914f6fe9e429e1a5';
+
+    await writing.getByRole('link', { name: '記事・登壇一覧' }).focus();
+    for (let index = 0; index < 3; index++) {
+      await page.keyboard.press('Tab');
+      await expect(links.nth(index)).toBeFocused();
+    }
+
+    const reply = page.waitForResponse(apiURL);
+    releaseResponse();
+    await (await reply).finished();
+    await expect(oldest).toBeFocused();
+    await expect(oldest).toHaveAttribute('href', originalHref);
+    await page.keyboard.press('Shift+Tab');
+    await expect(links.nth(1)).toBeFocused();
+    await expect(writing.getByText(newTitle)).toHaveCount(0);
+
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(page.getByRole('link', { name: 'GitHub' })).toBeFocused();
+    await expect(writing.getByText(newTitle)).toBeVisible();
+    await expect(links).toHaveCount(3);
+  } finally {
+    releaseResponse();
+  }
 });
