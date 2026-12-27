@@ -105,7 +105,8 @@ func TestConcurrentPublicationResponsesDuringRefresh(t *testing.T) {
 	}
 	for range readers {
 		response := <-results
-		if response.Code != 200 || !(bytes.Equal(response.Body.Bytes(), previous) || bytes.Equal(response.Body.Bytes(), saved)) {
+		body := response.Body.Bytes()
+		if response.Code != http.StatusOK || (!bytes.Equal(body, previous) && !bytes.Equal(body, saved)) {
 			t.Errorf("inconsistent response during refresh: %d %s", response.Code, response.Body)
 		}
 	}
