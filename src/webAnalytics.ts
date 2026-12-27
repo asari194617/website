@@ -1,3 +1,26 @@
+import { beaconCDN, cachedBeacon } from 'virtual:cloudflare-web-analytics';
+
+function insertBeacon(configuration: string, asset = cachedBeacon) {
+  const beacon = document.createElement('script');
+  beacon.type = 'module';
+  beacon.src = asset?.src ?? beaconCDN;
+  beacon.fetchPriority = 'low';
+  beacon.dataset.cfBeacon = configuration;
+
+  if (asset) {
+    beacon.integrity = asset.integrity;
+    beacon.addEventListener(
+      'error',
+      () => {
+        beacon.remove();
+        insertBeacon(configuration, null);
+      },
+      { once: true },
+    );
+  }
+  document.head.append(beacon);
+}
+
 async function loadWebAnalytics() {
   // Keep automatic injection as a fallback until the zone rule is in place.
   if (document.querySelector('script[data-cf-beacon]')) return;
@@ -8,18 +31,8 @@ async function loadWebAnalytics() {
     const { token } = await response.json();
     if (typeof token !== 'string' || !/^[a-f0-9]{32}$/i.test(token)) return;
 
-    const beacon = document.createElement('script');
-    beacon.type = 'module';
-    beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
-    beacon.fetchPriority = 'low';
     // Use the same proxied-site settings as Cloudflare's automatic snippet.
-    beacon.dataset.cfBeacon = JSON.stringify({
-      token,
-      version: '2024.11.0',
-      r: 1,
-      spa: 2,
-    });
-    document.head.append(beacon);
+    insertBeacon(JSON.stringify({ token, version: '2024.11.0', r: 1, spa: 2 }));
   } catch {
     // Analytics is optional when the config request fails.
   }
