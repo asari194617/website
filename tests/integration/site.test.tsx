@@ -112,9 +112,9 @@ describe('portfolio routes', () => {
   it('leaves the featured links available when the publications API fails', async () => {
     vi.mocked(fetch).mockResolvedValueOnce(new Response('', { status: 503 }));
     renderSite('/writing');
-    expect(await screen.findByRole('status')).toHaveTextContent(
-      '全件を取得できませんでした',
-    );
+    expect(
+      await screen.findByText('記事・登壇の全件を取得できませんでした。'),
+    ).toHaveRole('status');
     expect(
       screen.getByRole('link', {
         name: /宿題と日直を管理するWebサービスを作った/,
