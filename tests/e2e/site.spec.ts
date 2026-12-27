@@ -195,6 +195,36 @@ test('keeps the featured links when the publication archive is unavailable', asy
   ).toBeVisible();
 });
 
+test('keeps the navigation and featured links with an invalid article date', async ({
+  page,
+}) => {
+  await page.route(apiURL, (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            title: 'Invalid article',
+            source: 'Qiita',
+            kind: '記事',
+            date: '2025-02-29',
+            url: 'https://qiita.com/asari194617/items/invalid-date',
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto('/writing');
+  await expect(page.getByRole('status')).toContainText(
+    '全件を取得できませんでした',
+  );
+  const featuredArticle = page.getByRole('link', {
+    name: /宿題と日直を管理するWebサービスを作った/,
+  });
+  await expect(featuredArticle).toBeVisible();
+  await page.getByRole('link', { name: 'asari ホーム' }).click();
+  await expect(featuredArticle).toBeVisible();
+});
+
 test('follows the OS color scheme and ignores an old manual preference', async ({
   page,
 }) => {
