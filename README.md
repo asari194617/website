@@ -9,8 +9,15 @@ Node.js は `.node-version` のバージョンを使います。
 ```sh
 npm ci
 npm run dev
-npm run storybook
 ```
+
+記事・登壇の取得も試す場合は、別のターミナルでローカルAPIを起動します。Goのバージョンは `api/go.mod` を参照してください。
+
+```sh
+go -C api run .
+```
+
+開発サーバーは `/v1/publications` を `127.0.0.1:18082` のAPIに転送します。APIを起動せずに画面を開く場合も、ホームと記事一覧ではリポジトリに含まれる記事・登壇を表示します。コンポーネント単体を確認するには `npm run storybook` を実行します。
 
 プロフィールと経歴は `src/content/site.ts`、開発実績は `src/content/projects.ts`、記事・登壇・受賞は `src/content/writing.ts` にあります。
 

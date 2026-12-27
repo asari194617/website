@@ -2,7 +2,9 @@ import { useEffect, useState } from 'react';
 import type { Publication } from '../content/writing';
 import { parsePublications } from './publicationsResponse';
 
-export const publicationsURL = 'https://api.asari194617.com/v1/publications';
+export const publicationsURL = import.meta.env.DEV
+  ? '/v1/publications'
+  : 'https://api.asari194617.com/v1/publications';
 
 export function usePublications() {
   const [items, setItems] = useState<Publication[]>([]);
