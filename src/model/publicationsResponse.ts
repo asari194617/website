@@ -16,6 +16,15 @@ function isCalendarDate(value: unknown): boolean {
   );
 }
 
+function isHTTPSURL(value: unknown): boolean {
+  if (typeof value !== 'string') return false;
+  try {
+    return new URL(value).protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
 function isPublication(value: unknown): value is Publication {
   if (!isRecord(value)) return false;
   const { title, source, kind, date, url } = value;
@@ -24,8 +33,7 @@ function isPublication(value: unknown): value is Publication {
     isNonemptyText(source) &&
     (kind === '記事' || kind === '登壇') &&
     isCalendarDate(date) &&
-    typeof url === 'string' &&
-    URL.parse(url)?.protocol === 'https:'
+    isHTTPSURL(url)
   );
 }
 
