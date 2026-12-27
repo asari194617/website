@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { Link, matchPath, Outlet, useLocation } from 'react-router-dom';
 import { siGithub, siQiita, siSpeakerdeck, siX } from 'simple-icons';
 import { profile, socialLinks } from '../content/site';
 
@@ -17,6 +17,8 @@ const socialLogos = {
 };
 
 export function SiteHeader() {
+  const { pathname } = useLocation();
+
   return (
     <header className="site-header">
       <div className="container header-inner">
@@ -32,9 +34,13 @@ export function SiteHeader() {
         </Link>
         <nav className="site-nav" aria-label="メイン">
           {navigation.map(({ to, label }) => (
-            <NavLink key={to} to={to}>
+            <Link
+              key={to}
+              to={to}
+              aria-current={matchPath(to, pathname) ? 'page' : undefined}
+            >
               {label}
-            </NavLink>
+            </Link>
           ))}
         </nav>
       </div>
