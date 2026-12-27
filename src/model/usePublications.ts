@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState } from 'react';
+import type { Location } from 'react-router-dom';
 import type { Publication } from '../content/writing';
 import { parsePublications } from './publicationsResponse';
 
@@ -6,14 +7,43 @@ export const publicationsURL = import.meta.env.DEV
   ? '/v1/publications'
   : 'https://api.asari194617.com/v1/publications';
 
+type Publications = {
+  items: Publication[];
+  status: 'loading' | 'ready' | 'error';
+  hasArchive: boolean;
+};
+
+type Archive = {
+  items: Publication[] | null;
+  location: Location | null;
+  failed: boolean;
+};
+
+export const PublicationsContext = createContext<Publications>({
+  items: [],
+  status: 'loading',
+  hasArchive: false,
+});
+
 export function usePublications() {
-  const [items, setItems] = useState<Publication[]>([]);
-  const [failed, setFailed] = useState(false);
+  return useContext(PublicationsContext);
+}
+
+export function usePublicationRequest(location: Location | null): Publications {
+  const [archive, setArchive] = useState<Archive>({
+    items: null,
+    location: null,
+    failed: false,
+  });
 
   useEffect(() => {
+    if (!location) return;
+
     const controller = new AbortController();
+    const markFailed = () =>
+      setArchive((previous) => ({ ...previous, location, failed: true }));
     const timeout = window.setTimeout(() => {
-      setFailed(true);
+      markFailed();
       controller.abort();
     }, 8000);
 
@@ -23,9 +53,11 @@ export function usePublications() {
           signal: controller.signal,
         });
         if (!response.ok) throw new Error('Publication request failed');
-        setItems(parsePublications(await response.json()));
+        const items = parsePublications(await response.json());
+        if (!controller.signal.aborted)
+          setArchive({ items, location, failed: false });
       } catch {
-        if (!controller.signal.aborted) setFailed(true);
+        if (!controller.signal.aborted) markFailed();
       } finally {
         window.clearTimeout(timeout);
       }
@@ -36,7 +68,16 @@ export function usePublications() {
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, []);
+  }, [location]);
 
-  return { items, failed };
+  return {
+    items: archive.items ?? [],
+    status:
+      archive.location !== location
+        ? 'loading'
+        : archive.failed
+          ? 'error'
+          : 'ready',
+    hasArchive: archive.items !== null,
+  };
 }

@@ -4,8 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Publication } from '../../src/content/writing';
 import {
   publicationsURL,
-  usePublications,
+  usePublicationRequest,
 } from '../../src/model/usePublications';
+
+const home = { pathname: '/', search: '', hash: '', state: null, key: 'home' };
 
 afterEach(() => {
   cleanup();
@@ -35,9 +37,13 @@ describe('publication requests', () => {
     ];
     const fetch = vi.fn().mockResolvedValue(Response.json({ items }));
     vi.stubGlobal('fetch', fetch);
-    const { result } = renderHook(usePublications);
+    const { result } = renderHook(() => usePublicationRequest(home));
     await waitFor(() =>
-      expect(result.current).toEqual({ items, failed: false }),
+      expect(result.current).toEqual({
+        items,
+        status: 'ready',
+        hasArchive: true,
+      }),
     );
     expect(fetch).toHaveBeenCalledWith(publicationsURL, {
       signal: expect.any(AbortSignal),
@@ -63,14 +69,25 @@ describe('publication requests', () => {
     'handles an unusable response without replacing the fallback',
     async (response) => {
       vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response));
-      const { result } = renderHook(usePublications);
+      const { result } = renderHook(() => usePublicationRequest(home));
       await waitFor(() =>
-        expect(result.current).toEqual({ items: [], failed: true }),
+        expect(result.current).toEqual({
+          items: [],
+          status: 'error',
+          hasArchive: false,
+        }),
       );
     },
   );
 
-  it('times out a stalled request and aborts on navigation', async () => {
+  it('skips the request when the route has no publications', () => {
+    const fetch = vi.fn();
+    vi.stubGlobal('fetch', fetch);
+    renderHook(() => usePublicationRequest(null));
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it('times out a stalled request and aborts on unmount', async () => {
     vi.useFakeTimers();
     const fetch = vi.fn(
       (_: string, { signal }: RequestInit) =>
@@ -79,12 +96,12 @@ describe('publication requests', () => {
         }),
     );
     vi.stubGlobal('fetch', fetch);
-    const { result, unmount } = renderHook(usePublications);
+    const { result, unmount } = renderHook(() => usePublicationRequest(home));
     await act(() => vi.advanceTimersByTimeAsync(8000));
-    expect(result.current.failed).toBe(true);
+    expect(result.current.status).toBe('error');
     expect(fetch.mock.calls[0][1].signal?.aborted).toBe(true);
     unmount();
-    const next = renderHook(usePublications);
+    const next = renderHook(() => usePublicationRequest(home));
     next.unmount();
     expect(fetch.mock.calls[1][1].signal?.aborted).toBe(true);
   });
