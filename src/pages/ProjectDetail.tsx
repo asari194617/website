@@ -1,5 +1,7 @@
 import { useParams } from 'react-router-dom';
-import { ExternalLink, PageIntro, PageTitle } from '../components/Sections';
+import { PageHead } from '../components/PageHead';
+import { ExternalLink, PageIntro } from '../components/Sections';
+import { pages, projectPage } from '../content/pages';
 import { projectSections } from '../content/projectSections';
 import { findProject } from '../model/content';
 import { NotFound } from './NotFound';
@@ -12,11 +14,11 @@ export default function ProjectDetail() {
 
   return (
     <article className="container page reading">
-      <PageTitle title={`${project.title} | asari`} />
+      <PageHead {...projectPage(project)} />
       <PageIntro
         title={project.title}
         description={project.summary}
-        back={{ to: '/projects', label: 'Projects' }}
+        back={{ to: pages.projects.path, label: pages.projects.title }}
       >
         <ExternalLink href={project.url}>{project.linkLabel}</ExternalLink>
       </PageIntro>

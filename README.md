@@ -19,7 +19,7 @@ go -C api run .
 
 開発サーバーは `/v1/publications` を `127.0.0.1:18082` のAPIに転送します。APIを起動せずに画面を開く場合も、ホームと記事一覧ではリポジトリに含まれる記事・登壇を表示します。コンポーネント単体を確認するには `npm run storybook` を実行します。
 
-プロフィールと経歴は `src/content/site.ts`、開発実績は `src/content/projects.ts`、記事・登壇・受賞は `src/content/writing.ts` にあります。
+プロフィールと経歴は `src/content/site.ts`、開発実績は `src/content/projects.ts`、記事・登壇・受賞は `src/content/writing.ts` にあります。トップと各セクションの共有用タイトル・説明は `src/content/pages.ts`、実績詳細の説明は実績データから生成します。
 
 ## フォント
 
@@ -67,6 +67,8 @@ GitHub の `main` を本番ブランチとして Worker `asari-website` に接�
 | Deploy command    | `npm run deploy`       |
 | Build variable    | `NODE_VERSION=26.15.1` |
 
-`cloudflare.config.ts` が独自ドメインと SPA のアセットルーティングを定義します。GitHub では `main` への変更を PR 経由に制限し、`Required CI` の成功を要求します。
+ビルド時にトップ・各セクション・すべての実績詳細の HTML とサイトマップを生成します。`cloudflare.config.ts` は独自ドメインと、未知の URL への HTTP 404 を設定します。`npm run build` に続けて `npm run preview` を実行すると、Cloudflare のビルド成果物をローカルで確認できます。
+
+GitHub では `main` への変更を PR 経由に制限し、`Required CI` の成功を要求します。
 
 配信用と E2E のビルドには Preact の React 互換ランタイムを使用します。初回表示に必要な CSS は HTML に埋め込み、生成した `_headers` の CSP は埋め込んだ CSS のハッシュだけを追加で許可します。CSS が参照するフォントは引き続きハッシュ付きアセットとして配信します。

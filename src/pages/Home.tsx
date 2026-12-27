@@ -4,9 +4,11 @@ import { Link } from 'react-router-dom';
 import avatar96 from '../assets/avatars/asari-avatar-96.webp?no-inline';
 import avatar160 from '../assets/avatars/asari-avatar-160.webp?no-inline';
 import avatar322 from '../assets/avatars/asari-avatar-322.webp?no-inline';
+import { PageHead } from '../components/PageHead';
 import { ProjectList } from '../components/ProjectList';
 import { PublicationList } from '../components/PublicationList';
-import { PageTitle, SectionHeading } from '../components/Sections';
+import { SectionHeading } from '../components/Sections';
+import { pages } from '../content/pages';
 import { profile } from '../content/site';
 import { featuredProjects, latestPublications } from '../model/content';
 import { usePublications } from '../model/usePublications';
@@ -19,7 +21,7 @@ export function Home() {
 
   return (
     <div className="container home">
-      <PageTitle title={profile.name} />
+      <PageHead {...pages.home} />
       <section className="hero" aria-labelledby="home-title">
         <div className="hero-identity">
           <h1 id="home-title">{profile.name}</h1>

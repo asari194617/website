@@ -1,15 +1,13 @@
 import { Link } from 'react-router-dom';
-import { PageIntro, PageTitle } from '../components/Sections';
+import { PageHead } from '../components/PageHead';
+import { PageIntro } from '../components/Sections';
+import { notFoundPage } from '../content/pages';
 
 export function NotFound() {
-  const title = 'ページが見つかりません';
-  const description =
-    'URLを確認するか、ホームから目的のページを探してください。';
-
   return (
     <div className="container page reading">
-      <PageTitle title={`${title} | asari`} />
-      <PageIntro title={title} description={description} />
+      <PageHead {...notFoundPage} />
+      <PageIntro {...notFoundPage} />
       <Link className="text-link" to="/">
         ホームへ戻る
       </Link>

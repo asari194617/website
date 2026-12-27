@@ -1,14 +1,6 @@
-import { useEffect, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
-
-export function PageTitle({ title }: { title: string }) {
-  useEffect(() => {
-    document.title = title;
-  }, [title]);
-
-  return null;
-}
 
 export function PageIntro({
   title,

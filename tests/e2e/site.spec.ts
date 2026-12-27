@@ -207,7 +207,7 @@ test('reads the homepage, project index and every case study', async ({
   await expect(page.getByText(/23分47秒から2分26秒/)).toBeVisible();
   await expect(page.locator('meta[name=description]')).toHaveAttribute(
     'content',
-    'A web engineer',
+    'クラスの課題と日直をまとめて管理し、必要なタイミングで通知します。',
   );
   await expect(page.getByRole('main')).toBeFocused();
   const menu = page.getByRole('navigation', { name: 'メイン' });
@@ -423,4 +423,36 @@ test('retains keyboard focus while newer articles arrive on the homepage', async
   } finally {
     releaseResponse();
   }
+});
+
+test('restores page metadata when going back and forward', async ({ page }) => {
+  await page.goto('/projects');
+  await page
+    .getByRole('link', { name: '課題・日直管理サービス', exact: true })
+    .click();
+  const canonical = page.locator('link[rel=canonical]');
+  const openGraphURL = page.locator('meta[property="og:url"]');
+  await expect(page).toHaveTitle('課題・日直管理サービス | asari');
+  await expect(canonical).toHaveAttribute(
+    'href',
+    'https://asari194617.com/projects/taskly',
+  );
+
+  await page.goBack();
+  await expect(page).toHaveTitle('Projects | asari');
+  await expect(canonical).toHaveAttribute(
+    'href',
+    'https://asari194617.com/projects',
+  );
+  await expect(openGraphURL).toHaveAttribute(
+    'content',
+    'https://asari194617.com/projects',
+  );
+
+  await page.goForward();
+  await expect(page).toHaveTitle('課題・日直管理サービス | asari');
+  await expect(openGraphURL).toHaveAttribute(
+    'content',
+    'https://asari194617.com/projects/taskly',
+  );
 });
