@@ -1,11 +1,13 @@
 package main
 
 import (
+	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -21,6 +23,18 @@ const siteOrigin = "https://asari194617.com"
 type snapshot struct {
 	Items     []publication `json:"items"`
 	UpdatedAt time.Time     `json:"updatedAt"`
+	body      []byte
+}
+
+// encode prepares the response before the snapshot is persisted or published.
+// A snapshot and its response bytes are immutable after publication.
+func (s *snapshot) encode() error {
+	var body bytes.Buffer
+	if err := json.NewEncoder(&body).Encode(s); err != nil {
+		return err
+	}
+	s.body = body.Bytes()
+	return nil
 }
 
 type service struct {
@@ -40,6 +54,9 @@ func (s *service) load() error {
 	}
 	if current.UpdatedAt.IsZero() || len(current.Items) == 0 {
 		return errors.New("publication snapshot is empty")
+	}
+	if err := current.encode(); err != nil {
+		return err
 	}
 	s.current.Store(&current)
 	return nil
@@ -67,12 +84,15 @@ func (s *service) refresh(ctx context.Context) error {
 	slices.SortFunc(current.Items, func(first, second publication) int {
 		return cmp.Or(cmp.Compare(second.Date, first.Date), cmp.Compare(first.URL, second.URL))
 	})
+	if err := current.encode(); err != nil {
+		return err
+	}
 	file, err := os.CreateTemp(filepath.Dir(s.path), ".publications-*")
 	if err != nil {
 		return err
 	}
 	defer func() { _ = os.Remove(file.Name()) }()
-	writeErr := json.NewEncoder(file).Encode(current)
+	_, writeErr := file.Write(current.body)
 	if err := errors.Join(writeErr, file.Close()); err != nil {
 		return err
 	}
@@ -84,6 +104,13 @@ func (s *service) refresh(ctx context.Context) error {
 }
 
 func (s *service) poll(ctx context.Context, interval time.Duration) {
+	freshness := publicationFreshness{logger: slog.Default()}
+	checkFreshness := func() {
+		if current := s.current.Load(); current != nil {
+			freshness.observe(time.Now(), current.UpdatedAt)
+		}
+	}
+	checkFreshness()
 	for {
 		fetchCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 		err := s.refresh(fetchCtx)
@@ -93,6 +120,7 @@ func (s *service) poll(ctx context.Context, interval time.Duration) {
 			log.Printf("publication refresh: %v", err)
 			delay = min(interval, 5*time.Minute)
 		}
+		checkFreshness()
 		timer := time.NewTimer(delay)
 		select {
 		case <-timer.C:
@@ -125,7 +153,7 @@ func (s *service) handler() http.Handler {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		w.Header().Set("Cache-Control", "public, max-age=300")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
-		if err := json.NewEncoder(w).Encode(current); err != nil {
+		if _, err := w.Write(current.body); err != nil {
 			log.Printf("publication response: %v", err)
 		}
 	})
