@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"os/signal"
@@ -103,6 +104,13 @@ func (s *service) refresh(ctx context.Context) error {
 }
 
 func (s *service) poll(ctx context.Context, interval time.Duration) {
+	freshness := publicationFreshness{logger: slog.Default()}
+	checkFreshness := func() {
+		if current := s.current.Load(); current != nil {
+			freshness.observe(time.Now(), current.UpdatedAt)
+		}
+	}
+	checkFreshness()
 	for {
 		fetchCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 		err := s.refresh(fetchCtx)
@@ -112,6 +120,7 @@ func (s *service) poll(ctx context.Context, interval time.Duration) {
 			log.Printf("publication refresh: %v", err)
 			delay = min(interval, 5*time.Minute)
 		}
+		checkFreshness()
 		timer := time.NewTimer(delay)
 		select {
 		case <-timer.C:
