@@ -1,5 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { projectPath } from '../content/pages';
 import type { Project } from '../content/projects';
 
 export function ProjectList({
@@ -15,7 +16,7 @@ export function ProjectList({
         <li className="project-row" key={slug}>
           <div className="project-description">
             <Heading>
-              <Link className="project-title" to={`/projects/${slug}`}>
+              <Link className="project-title" to={projectPath(slug)}>
                 {title}
               </Link>
             </Heading>

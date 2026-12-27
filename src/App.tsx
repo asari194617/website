@@ -1,5 +1,6 @@
 import { matchPath, Route, Routes, useLocation } from 'react-router-dom';
 import { SiteShell } from './components/SiteShell';
+import { pages, projectRoute } from './content/pages';
 import {
   PublicationsContext,
   usePublicationRequest,
@@ -13,8 +14,8 @@ import { Writing } from './pages/Writing';
 export function App() {
   const location = useLocation();
   const loadsPublications =
-    matchPath('/', location.pathname) ||
-    matchPath('/writing', location.pathname);
+    matchPath(pages.home.path, location.pathname) ||
+    matchPath(pages.writing.path, location.pathname);
   const publications = usePublicationRequest(
     loadsPublications ? location : null,
   );
@@ -24,10 +25,10 @@ export function App() {
       <Routes>
         <Route element={<SiteShell />}>
           <Route index element={<Home />} />
-          <Route path="about" element={<About />} />
-          <Route path="projects" element={<Projects />} />
-          <Route path="projects/:slug" element={<ProjectDetail />} />
-          <Route path="writing" element={<Writing />} />
+          <Route path={pages.about.path} element={<About />} />
+          <Route path={pages.projects.path} element={<Projects />} />
+          <Route path={projectRoute} element={<ProjectDetail />} />
+          <Route path={pages.writing.path} element={<Writing />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

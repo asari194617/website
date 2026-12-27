@@ -1,5 +1,7 @@
+import { PageHead } from '../components/PageHead';
 import { PublicationList } from '../components/PublicationList';
-import { PageIntro, PageTitle } from '../components/Sections';
+import { PageIntro } from '../components/Sections';
+import { pages } from '../content/pages';
 import { events, experience, profile } from '../content/site';
 import { award, publications } from '../content/writing';
 import { formatDate } from '../model/content';
@@ -12,8 +14,8 @@ const talksAndAwards = [
 export function About() {
   return (
     <div className="container page reading">
-      <PageTitle title="About | asari" />
-      <PageIntro title="About" />
+      <PageHead {...pages.about} />
+      <PageIntro title={pages.about.title} />
       <section className="reading-section" aria-labelledby="profile-heading">
         <h2 id="profile-heading">{profile.name}</h2>
         <p>{profile.role}</p>

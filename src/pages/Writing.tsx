@@ -1,5 +1,7 @@
+import { PageHead } from '../components/PageHead';
 import { PublicationList } from '../components/PublicationList';
-import { PageIntro, PageTitle } from '../components/Sections';
+import { PageIntro } from '../components/Sections';
+import { pages } from '../content/pages';
 import { latestPublications } from '../model/content';
 import { usePublications } from '../model/usePublications';
 
@@ -16,8 +18,8 @@ export function Writing() {
   }
   return (
     <div className="container page reading">
-      <PageTitle title="Writing & Talks | asari" />
-      <PageIntro title="Writing & Talks" />
+      <PageHead {...pages.writing} />
+      <PageIntro title={pages.writing.title} />
       <p role="status">{announcement}</p>
       <PublicationList items={latestPublications(Infinity, items)} />
     </div>

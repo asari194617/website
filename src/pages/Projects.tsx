@@ -1,6 +1,8 @@
 import { useParams } from 'react-router-dom';
+import { PageHead } from '../components/PageHead';
 import { ProjectList } from '../components/ProjectList';
-import { ExternalLink, PageIntro, PageTitle } from '../components/Sections';
+import { ExternalLink, PageIntro } from '../components/Sections';
+import { pages, projectPage } from '../content/pages';
 import { projects } from '../content/projects';
 import { findProject } from '../model/content';
 import { NotFound } from './NotFound';
@@ -8,8 +10,8 @@ import { NotFound } from './NotFound';
 export function Projects() {
   return (
     <div className="container page">
-      <PageTitle title="Projects | asari" />
-      <PageIntro title="Projects" />
+      <PageHead {...pages.projects} />
+      <PageIntro title={pages.projects.title} />
       <ProjectList projects={projects} heading="h2" />
     </div>
   );
@@ -23,11 +25,11 @@ export function ProjectDetail() {
 
   return (
     <article className="container page reading">
-      <PageTitle title={`${project.title} | asari`} />
+      <PageHead {...projectPage(project)} />
       <PageIntro
         title={project.title}
         description={project.summary}
-        back={{ to: '/projects', label: 'Projects' }}
+        back={{ to: pages.projects.path, label: pages.projects.title }}
       >
         <ExternalLink href={project.url}>{project.linkLabel}</ExternalLink>
       </PageIntro>

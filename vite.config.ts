@@ -3,6 +3,7 @@ import { cloudflare } from '@cloudflare/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { createInstrumenter } from 'istanbul-lib-instrument';
 import { defineConfig, type Plugin } from 'vite';
+import { prerenderPages } from './scripts/prerender.ts';
 
 function browserCoverage(): Plugin {
   const source = fileURLToPath(new URL('./src/', import.meta.url));
@@ -37,7 +38,12 @@ export default defineConfig(({ command, isPreview, mode }) => {
   const e2e = mode === 'e2e';
   const dev = command === 'serve' && !isPreview;
   return {
-    plugins: [react(), e2e ? browserCoverage() : cloudflare()],
+    plugins: [
+      react(),
+      prerenderPages(),
+      e2e && browserCoverage(),
+      !e2e && !dev && cloudflare(),
+    ],
     server: dev
       ? { proxy: { '^/v1/publications(?:[?]|$)': 'http://127.0.0.1:18082' } }
       : undefined,
