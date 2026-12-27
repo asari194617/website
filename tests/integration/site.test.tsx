@@ -33,7 +33,10 @@ describe('portfolio routes', () => {
       selected.getByRole('link', { name: '課題・日直管理サービス' }),
     );
     expect(
-      screen.getByRole('heading', { level: 1, name: '課題・日直管理サービス' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: '課題・日直管理サービス',
+      }),
     ).toBeVisible();
     expect(screen.getByRole('main')).toHaveFocus();
     expect(
@@ -49,6 +52,7 @@ describe('portfolio routes', () => {
   it('shows all projects and presents the award alongside talks', async () => {
     const user = userEvent.setup();
     renderSite('/projects');
+    await screen.findByRole('heading', { level: 1, name: 'Projects' });
     expect(
       within(screen.getByRole('main')).getAllByRole('listitem'),
     ).toHaveLength(6);
@@ -57,7 +61,7 @@ describe('portfolio routes', () => {
     ).not.toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'About' }));
     const talks = within(
-      screen.getByRole('region', { name: 'Talks & Awards' }),
+      await screen.findByRole('region', { name: 'Talks & Awards' }),
     );
     expect(talks.getAllByRole('listitem')).toHaveLength(3);
     expect(talks.getByText('さくらインターネット賞')).toBeVisible();
@@ -128,7 +132,7 @@ describe('portfolio routes', () => {
       const user = userEvent.setup();
       renderSite(path);
       expect(
-        screen.getByRole('heading', { name: 'ページが見つかりません' }),
+        await screen.findByRole('heading', { name: 'ページが見つかりません' }),
       ).toBeVisible();
       await user.click(screen.getByRole('link', { name: 'ホームへ戻る' }));
       expect(

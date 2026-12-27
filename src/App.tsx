@@ -1,14 +1,17 @@
+import { lazy } from 'react';
 import { matchPath, Route, Routes, useLocation } from 'react-router-dom';
 import { SiteShell } from './components/SiteShell';
 import {
   PublicationsContext,
   usePublicationRequest,
 } from './model/usePublications';
-import { About } from './pages/About';
 import { Home } from './pages/Home';
 import { NotFound } from './pages/NotFound';
-import { ProjectDetail, Projects } from './pages/Projects';
 import { Writing } from './pages/Writing';
+
+const About = lazy(() => import('./pages/About'));
+const Projects = lazy(() => import('./pages/Projects'));
+const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
 
 export function App() {
   const location = useLocation();

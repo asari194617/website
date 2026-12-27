@@ -65,7 +65,7 @@ def unicode_ranges(codepoints):
     return '\n'.join([property_name, *lines])
 
 
-def write_subset(upstream, directory, name, codepoints):
+def write_subset(upstream, directory, name, family, codepoints):
     with TTFont(upstream, recalcTimestamp=False) as font:
         options = subset.Options()
         options.layout_features = ['*']
@@ -76,7 +76,7 @@ def write_subset(upstream, directory, name, codepoints):
         font.save(directory / f'{name}.woff2')
 
     return f"""@font-face {{
-  font-family: 'Noto Sans JP';
+  font-family: '{family}';
   src: url('./{name}.woff2') format('woff2');
   font-style: normal;
   font-weight: 100 900;
@@ -115,7 +115,11 @@ def main():
         )
 
     css = '\n'.join(
-        write_subset(args.upstream_font, directory, name, codepoints)
+        write_subset(
+            args.upstream_font, directory, name,
+            'Noto Sans JP' if name == 'noto-sans-jp-home' else 'Noto Sans JP Extended',
+            codepoints,
+        )
         for name, codepoints in subsets.items()
     )
     (directory / 'noto-sans-jp.css').write_text(

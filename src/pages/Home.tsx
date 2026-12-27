@@ -1,6 +1,9 @@
 import { ArrowRight, MapPin } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import avatar96 from '../assets/avatars/asari-avatar-96.webp?no-inline';
+import avatar160 from '../assets/avatars/asari-avatar-160.webp?no-inline';
+import avatar322 from '../assets/avatars/asari-avatar-322.webp?no-inline';
 import { ProjectList } from '../components/ProjectList';
 import { PublicationList } from '../components/PublicationList';
 import { PageTitle, SectionHeading } from '../components/Sections';
@@ -24,7 +27,9 @@ export function Home() {
         </div>
         <img
           className="hero-avatar"
-          src={profile.avatar}
+          src={avatar160}
+          srcSet={`${avatar96} 96w, ${avatar160} 160w, ${avatar322} 322w`}
+          sizes="(max-width: 37rem) clamp(4.5rem, 22vw, 7rem), clamp(6rem, 14vw, 10rem)"
           alt="asariのプロフィールアイコン"
           width={322}
           height={322}

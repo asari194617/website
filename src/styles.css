@@ -1,7 +1,7 @@
 :root {
-  font-family:
-    'Inter Variable', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic', Meiryo,
-    sans-serif;
+  --font-primary: 'Inter Variable', 'Noto Sans JP';
+  --font-system: 'Hiragino Sans', 'Yu Gothic', Meiryo, sans-serif;
+  font-family: var(--font-primary), 'Noto Sans JP Extended', var(--font-system);
   color-scheme: light;
   color: var(--ink);
   background: var(--paper);
@@ -298,6 +298,11 @@ ul {
 .timeline,
 .event-list {
   border-block-start: 1px solid var(--line);
+}
+
+/* Use system glyphs for remote article text outside the home subset. */
+.home .publication-list {
+  font-family: var(--font-primary), var(--font-system);
 }
 
 .publication-row {

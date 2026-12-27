@@ -1,6 +1,8 @@
-import { useEffect, useRef } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { Link, matchPath, Outlet, useLocation } from 'react-router-dom';
 import { siGithub, siQiita, siSpeakerdeck, siX } from 'simple-icons';
+import avatar64 from '../assets/avatars/asari-avatar-64.webp?no-inline';
+import avatar96 from '../assets/avatars/asari-avatar-96.webp?no-inline';
 import { profile, socialLinks } from '../content/site';
 
 const navigation = [
@@ -25,7 +27,9 @@ export function SiteHeader() {
         <Link className="wordmark" to="/" aria-label="asari ホーム">
           <img
             className="wordmark-avatar"
-            src={profile.avatar}
+            src={avatar64}
+            srcSet={`${avatar64} 64w, ${avatar96} 96w`}
+            sizes="2rem"
             alt=""
             width={32}
             height={32}
@@ -87,7 +91,9 @@ export function SiteShell() {
     <>
       <SiteHeader />
       <main id="main" ref={main} tabIndex={-1}>
-        <Outlet />
+        <Suspense fallback={null}>
+          <Outlet />
+        </Suspense>
       </main>
       <SiteFooter />
     </>
