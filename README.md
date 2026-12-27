@@ -65,6 +65,6 @@ GitHub の `main` を本番ブランチとして Worker `asari-website` に接�
 | Preview builds    | オフ                   |
 | Build command     | `npm run build`        |
 | Deploy command    | `npm run deploy`       |
-| Build variable    | `NODE_VERSION=24.18.0` |
+| Build variable    | `NODE_VERSION=26.15.1` |
 
 `cloudflare.config.ts` が独自ドメインと SPA のアセットルーティングを定義します。GitHub では `main` への変更を PR 経由に制限し、`Required CI` の成功を要求します。
