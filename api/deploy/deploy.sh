@@ -135,11 +135,42 @@ if [[ -x "$install_dir/api" && -f "$state/revision" && $(< "$state/revision") ==
   check_host_config
   exit 0
 fi
-if ! github "commits/${revision}/check-runs?check_name=Required%20CI" |
-  jq -e 'any(.check_runs[]; .name == "Required CI" and .app.slug == "github-actions" and .conclusion == "success")' >/dev/null; then
-  echo "Waiting for Required CI on $revision"
-  exit 0
+checks=$(github "commits/${revision}/check-runs?check_name=Required%20CI") || {
+  status=$?
+  printf 'Could not fetch Required CI on %s (curl exit %s)\n' "$revision" "$status" >&2
+  exit 1
+}
+if ! ci_result=$(jq -ers '
+  if length != 1 or (.[0].check_runs | type) != "array" then
+    error("expected a check_runs array")
+  else .[0].check_runs end
+  | map(
+      if (.name | type) != "string" then error("missing check run name") else . end
+      | select(.name == "Required CI" and .app.slug == "github-actions")
+      | if .status == "completed" and (.conclusion | type == "string" and test("^[a-z_]+\\z")) then .
+        elif (.status | IN("queued", "in_progress", "requested", "waiting", "pending")) and .conclusion == null then .
+        else error("unexpected check run status or conclusion")
+        end
+    )
+  | if any(.status == "completed" and .conclusion == "success") then "success"
+    elif length == 0 or any(.status != "completed") then "waiting"
+    else "failed (" + (map(.conclusion) | unique | join(", ")) + ")"
+    end
+' <<< "$checks"); then
+  printf 'Invalid Required CI response on %s\n' "$revision" >&2
+  exit 1
 fi
+case "$ci_result" in
+  success) ;;
+  waiting)
+    printf 'Waiting for Required CI on %s\n' "$revision"
+    exit 0
+    ;;
+  *)
+    printf 'Required CI %s on %s\n' "$ci_result" "$revision" >&2
+    exit 1
+    ;;
+esac
 
 work=$(mktemp -d "$builder_home/build.XXXXXXXX")
 trap 'rm -rf -- "$work"; rm -f -- "$install_dir/api.next"' EXIT
