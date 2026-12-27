@@ -14,6 +14,8 @@ For an immediate run, use `sudo systemctl start asari-website-api-deploy.service
 - `curl -fsS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18082/healthz` returns 204 when the API has a snapshot.
 - `sudo journalctl -u asari-website-api -u asari-website-api-deploy` shows service and deployment results.
 
+If a candidate fails its startup or health check, subsequent timer runs skip that combination of Go version and build inputs. The deployer verifies the previous executable after rollback. After resolving the cause, run `sudo /opt/asari-website-api/deploy --retry-failed` to retry the candidate on `main`. The same lock and CI check apply to manual and timer runs.
+
 The first run after upgrading the deployer can adopt a legacy binary if its Go version and build inputs match the current candidate. If its source inputs cannot be verified, the deployer builds and checks a fresh binary.
 
 ## Apply host configuration

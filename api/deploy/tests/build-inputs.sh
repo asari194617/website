@@ -99,7 +99,7 @@ case "${0##*/}" in
     esac
     ;;
   systemctl) printf '%s\n' "$*" >> "$fixture/service.log" ;;
-  chown | sleep) ;;
+  chown | sleep | flock) ;;
   *) exit 1 ;;
 esac
 STUB
@@ -107,6 +107,9 @@ chmod +x "$fixture/bin/stub"
 for command in curl git runuser go systemctl chown sleep; do
   ln -s "$fixture/bin/stub" "$fixture/bin/$command"
 done
+if ! command -v flock >/dev/null; then
+  ln -s "$fixture/bin/stub" "$fixture/bin/flock"
+fi
 mkdir -p "$fixture/install/go/bin"
 ln -s "$fixture/bin/stub" "$fixture/install/go/bin/go"
 
