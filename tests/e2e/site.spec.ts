@@ -22,11 +22,16 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.afterEach(async ({ page }, testInfo) => {
-  if (page.isClosed()) return;
+  const testTitle = testInfo.titlePath.join(' › ');
+  if (page.isClosed()) {
+    throw new Error(`No browser coverage for "${testTitle}": page was closed`);
+  }
   const coverage = await page.evaluate(
     () => (window as Window & { __coverage__?: object }).__coverage__,
   );
-  if (!coverage) return;
+  if (!coverage || Object.keys(coverage).length === 0) {
+    throw new Error(`No browser coverage for "${testTitle}" at ${page.url()}`);
+  }
   await mkdir('coverage/e2e/parts', { recursive: true });
   await writeFile(
     `coverage/e2e/parts/${testInfo.testId}.json`,
@@ -127,16 +132,17 @@ test('reads the homepage, project index and every case study', async ({
   }
 });
 
-test('opens a project from a direct URL and restores navigation after 404s', async ({
-  page,
-}) => {
+// Keep full document loads in separate tests so afterEach records each document.
+test('opens a project from a direct URL', async ({ page }) => {
   await page.goto('/projects/eventapo');
   await expect(page.getByText(/チケットのQRコード.*入退場/)).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'イベント管理サービス', level: 1 }),
   ).toBeVisible();
-  await page.evaluate(() => history.pushState({}, '', '/projects/unknown'));
-  await page.reload();
+});
+
+test('restores navigation after an unknown project URL', async ({ page }) => {
+  await page.goto('/projects/unknown');
   await expect(
     page.getByRole('heading', { name: 'ページが見つかりません' }),
   ).toBeVisible();
@@ -195,6 +201,36 @@ test('keeps the featured links when the publication archive is unavailable', asy
   ).toBeVisible();
 });
 
+test('keeps the navigation and featured links with an invalid article date', async ({
+  page,
+}) => {
+  await page.route(apiURL, (route) =>
+    route.fulfill({
+      json: {
+        items: [
+          {
+            title: 'Invalid article',
+            source: 'Qiita',
+            kind: '記事',
+            date: '2025-02-29',
+            url: 'https://qiita.com/asari194617/items/invalid-date',
+          },
+        ],
+      },
+    }),
+  );
+  await page.goto('/writing');
+  await expect(page.getByRole('status')).toContainText(
+    '全件を取得できませんでした',
+  );
+  const featuredArticle = page.getByRole('link', {
+    name: /宿題と日直を管理するWebサービスを作った/,
+  });
+  await expect(featuredArticle).toBeVisible();
+  await page.getByRole('link', { name: 'asari ホーム' }).click();
+  await expect(featuredArticle).toBeVisible();
+});
+
 test('follows the OS color scheme and ignores an old manual preference', async ({
   page,
 }) => {
@@ -208,13 +244,14 @@ test('follows the OS color scheme and ignores an old manual preference', async (
   await expect(root).toHaveCSS('color-scheme', 'light');
 });
 
-test('recovers from the removed blog and unknown site addresses', async ({
-  page,
-}) => {
+test('shows the 404 page for the removed blog', async ({ page }) => {
   await page.goto('/blog/about-this-site');
   await expect(
     page.getByRole('heading', { name: 'ページが見つかりません' }),
   ).toBeVisible();
+});
+
+test('shows the 404 page for an unknown site address', async ({ page }) => {
   await page.goto('/absent');
   await expect(
     page.getByRole('heading', { name: 'ページが見つかりません' }),
