@@ -1,11 +1,12 @@
 import { ArrowUpRight } from 'lucide-react';
 import type { Publication } from '../content/writing';
-import { formatDate } from '../model/content';
+import { formatDate, publicationKey } from '../model/content';
 
 export function PublicationList({ items }: { items: Publication[] }) {
   return (
     <ul className="publication-list">
-      {items.map(({ title, kind, source, date, url }) => {
+      {items.map((item) => {
+        const { title, kind, source, date, url } = item;
         const details = (
           <>
             <span className="publication-kind">{kind}</span>
@@ -18,7 +19,7 @@ export function PublicationList({ items }: { items: Publication[] }) {
         );
 
         return (
-          <li key={title}>
+          <li key={publicationKey(item)}>
             {url ? (
               <a className="publication-row" href={url}>
                 {details}
