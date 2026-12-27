@@ -1,7 +1,11 @@
+import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { expect, test, type Locator } from '@playwright/test';
 
 const apiURL = 'https://api.asari194617.com/v1/publications';
+const beaconCDN = 'https://static.cloudflareinsights.com/beacon.min.js';
+const cachedBeaconPath = /\/assets\/cloudflare-beacon-[0-9a-f]{64}\.js$/;
+const webAnalyticsToken = '0123456789abcdef0123456789abcdef';
 
 async function expectAvatarVariant(avatar: Locator, width: number) {
   await expect
@@ -52,29 +56,39 @@ test.afterEach(async ({ page }, testInfo) => {
 test('starts Cloudflare Web Analytics after the first paint', async ({
   page,
 }) => {
-  const beaconURL = 'https://static.cloudflareinsights.com/beacon.min.js';
-  const token = '0123456789abcdef0123456789abcdef';
   await page.route('**/_analytics/config', (route) =>
-    route.fulfill({ json: { token } }),
-  );
-  await page.route(beaconURL, (route) =>
-    route.fulfill({
-      headers: { 'Access-Control-Allow-Origin': '*' },
-      contentType: 'text/javascript',
-      body: '',
-    }),
+    route.fulfill({ json: { token: webAnalyticsToken } }),
   );
 
-  const beaconRequest = page.waitForRequest(beaconURL);
+  const beaconResponse = page.waitForResponse(cachedBeaconPath);
   await page.goto('/');
-  await beaconRequest;
+  const response = await beaconResponse;
+  expect(response.ok()).toBe(true);
+  const url = new URL(response.url());
+  const digest = createHash('sha256')
+    .update(await response.body())
+    .digest();
+  expect(url.origin).toBe(new URL(page.url()).origin);
+  expect(url.pathname).toBe(
+    `/assets/cloudflare-beacon-${digest.toString('hex')}.js`,
+  );
+
   const beacon = page.locator('script[data-cf-beacon]');
   await expect(beacon).toHaveCount(1);
   await expect(beacon).toHaveAttribute(
     'data-cf-beacon',
-    JSON.stringify({ token, version: '2024.11.0', r: 1, spa: 2 }),
+    JSON.stringify({
+      token: webAnalyticsToken,
+      version: '2024.11.0',
+      r: 1,
+      spa: 2,
+    }),
   );
   await expect(beacon).toHaveAttribute('fetchpriority', 'low');
+  await expect(beacon).toHaveAttribute(
+    'integrity',
+    `sha256-${digest.toString('base64')}`,
+  );
   await expect
     .poll(() =>
       page.evaluate(() => {
@@ -86,6 +100,30 @@ test('starts Cloudflare Web Analytics after the first paint', async ({
       }),
     )
     .toBe(true);
+});
+
+test('uses the official CDN if the cached Web Analytics beacon fails', async ({
+  page,
+}) => {
+  await page.route('**/_analytics/config', (route) =>
+    route.fulfill({ json: { token: webAnalyticsToken } }),
+  );
+  await page.route(cachedBeaconPath, (route) => route.abort());
+  await page.route(beaconCDN, (route) =>
+    route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      contentType: 'text/javascript',
+      body: '',
+    }),
+  );
+
+  const response = page.waitForResponse(beaconCDN);
+  await page.goto('/');
+  expect((await response).ok()).toBe(true);
+  const beacon = page.locator('script[data-cf-beacon]');
+  await expect(beacon).toHaveCount(1);
+  await expect(beacon).toHaveAttribute('src', beaconCDN);
+  await expect(beacon).toHaveAttribute('fetchpriority', 'low');
 });
 
 test('limits the home font download even after new Japanese articles arrive', async ({

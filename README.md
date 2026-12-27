@@ -75,4 +75,6 @@ GitHub の `main` を本番ブランチとして Worker `asari-website` に接�
 
 本番ホストでは初回描画の後に `/_analytics/config` を取得し、対象地域のアクセスにだけ Cloudflare の公式タグを読み込みます。EEA・英国・スイスからのアクセスと、Cloudflare で国を判定できないアクセスにはタグの設定を返しません。自動挿入時と同じプロキシ用のタグ設定を使い、同一オリジンの `/cdn-cgi/rum` から既存の Web Analytics サイトに送信します。
 
+本番ビルドでは公式 CDN からビーコンを取得し、内容を変えずにハッシュ付きの静的ファイルとして出力します。`/assets/` の 1 年間のキャッシュを適用し、ビーコンの内容が更新されると次回ビルドで URL も変わります。ビルド時またはブラウザーでの取得に失敗した場合は、公式 CDN の URL を直接使います。
+
 Cloudflare の Configuration Rules で、`asari194617.com` の GET・HEAD リクエストに対し、`/cdn-cgi/` 配下を除いて `disable_rum` を有効にします。旧ビルドに戻す場合は先にこのルールを無効にすると自動挿入が再開します。 [Configuration Rules の設定](https://developers.cloudflare.com/rules/configuration-rules/settings/#disable-real-user-monitoring-rum)

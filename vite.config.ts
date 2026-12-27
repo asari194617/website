@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import { createInstrumenter } from 'istanbul-lib-instrument';
 import { defineConfig, type Plugin } from 'vite';
 import { inlineSiteCss } from './scripts/inline-site-css.ts';
+import { webAnalyticsAsset } from './scripts/web-analytics-asset.ts';
 
 function browserCoverage(): Plugin {
   const source = fileURLToPath(new URL('./src/', import.meta.url));
@@ -38,7 +39,12 @@ export default defineConfig(({ command, isPreview, mode }) => {
   const e2e = mode === 'e2e';
   const dev = command === 'serve' && !isPreview;
   return {
-    plugins: [react(), e2e ? browserCoverage() : cloudflare(), inlineSiteCss()],
+    plugins: [
+      react(),
+      e2e ? browserCoverage() : cloudflare(),
+      inlineSiteCss(),
+      webAnalyticsAsset(),
+    ],
     resolve: {
       alias:
         command === 'build'
