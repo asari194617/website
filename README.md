@@ -70,3 +70,9 @@ GitHub の `main` を本番ブランチとして Worker `asari-website` に接�
 `cloudflare.config.ts` が独自ドメインと SPA のアセットルーティングを定義します。GitHub では `main` への変更を PR 経由に制限し、`Required CI` の成功を要求します。
 
 配信用と E2E のビルドには Preact の React 互換ランタイムを使用します。初回表示に必要な CSS は HTML に埋め込み、生成した `_headers` の CSP は埋め込んだ CSS のハッシュだけを追加で許可します。CSS が参照するフォントは引き続きハッシュ付きアセットとして配信します。
+
+## Web Analytics
+
+本番ホストでは初回描画の後に `/_analytics/config` を取得し、対象地域のアクセスにだけ Cloudflare の公式タグを読み込みます。EEA・英国・スイスからのアクセスと、Cloudflare で国を判定できないアクセスにはタグの設定を返しません。計測は既存の Web Analytics サイトに送信されます。
+
+Cloudflare の Configuration Rules で、`asari194617.com` の GET・HEAD リクエストに対し、`/cdn-cgi/` 配下を除いて `disable_rum` を有効にします。旧ビルドに戻す場合は先にこのルールを無効にすると自動挿入が再開します。 [Configuration Rules の設定](https://developers.cloudflare.com/rules/configuration-rules/settings/#disable-real-user-monitoring-rum)

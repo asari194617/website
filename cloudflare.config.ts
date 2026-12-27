@@ -1,10 +1,20 @@
-import { defineConfig } from 'cf/config';
+import { bindings, defineConfig } from 'cf/config';
 
 export default defineConfig({
   worker: {
     name: 'asari-website',
     compatibilityDate: '2026-12-26',
-    assets: { notFoundHandling: 'single-page-application' },
+    entrypoint: './worker/index.ts',
+    assets: {
+      notFoundHandling: 'single-page-application',
+      runWorkerFirst: ['/_analytics/config'],
+    },
+    env: {
+      ASSETS: { type: 'assets' },
+      WEB_ANALYTICS_SITE_TOKEN: bindings.text(
+        '289897bf816e44e08c416a8f468f6e2c',
+      ),
+    },
     domains: ['asari194617.com'],
     workersDev: false,
   },

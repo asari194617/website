@@ -49,6 +49,45 @@ test.afterEach(async ({ page }, testInfo) => {
   );
 });
 
+test('starts Cloudflare Web Analytics after the first paint', async ({
+  page,
+}) => {
+  const beaconURL = 'https://static.cloudflareinsights.com/beacon.min.js';
+  const token = '0123456789abcdef0123456789abcdef';
+  await page.route('**/_analytics/config', (route) =>
+    route.fulfill({ json: { token } }),
+  );
+  await page.route(beaconURL, (route) =>
+    route.fulfill({
+      headers: { 'Access-Control-Allow-Origin': '*' },
+      contentType: 'text/javascript',
+      body: '',
+    }),
+  );
+
+  const beaconRequest = page.waitForRequest(beaconURL);
+  await page.goto('/');
+  await beaconRequest;
+  const beacon = page.locator('script[data-cf-beacon]');
+  await expect(beacon).toHaveCount(1);
+  await expect(beacon).toHaveAttribute(
+    'data-cf-beacon',
+    JSON.stringify({ token }),
+  );
+  await expect(beacon).toHaveAttribute('fetchpriority', 'low');
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        const [paint] = performance.getEntriesByName('first-contentful-paint');
+        const [config] = performance.getEntriesByName(
+          new URL('/_analytics/config', location.href).href,
+        );
+        return paint && config && config.startTime >= paint.startTime;
+      }),
+    )
+    .toBe(true);
+});
+
 test('limits the home font download even after new Japanese articles arrive', async ({
   page,
 }, testInfo) => {
