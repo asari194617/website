@@ -39,7 +39,18 @@ echo 'Reached build preparation' >&2
 exit 42
 EOF
 
-# Keep every fixture isolated even if a future change bypasses the gate.
+# Keep process setup and service operations inside the test harness.
+cat > "$sandbox/bin/flock" <<'EOF'
+#!/usr/bin/env bash
+test "$#" -eq 1 && test "$1" = 9
+EOF
+cat > "$sandbox/bin/runuser" <<'EOF'
+#!/usr/bin/env bash
+case "$*" in
+  *' env GOVERSION') printf 'go1.27.5\n' ;;
+  *) echo 'Unexpected runuser command' >&2; exit 99 ;;
+esac
+EOF
 cat > "$sandbox/bin/systemctl" <<'EOF'
 #!/usr/bin/env bash
 echo 'Unexpected service operation' >&2
