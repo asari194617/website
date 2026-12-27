@@ -22,11 +22,16 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.afterEach(async ({ page }, testInfo) => {
-  if (page.isClosed()) return;
+  const testTitle = testInfo.titlePath.join(' › ');
+  if (page.isClosed()) {
+    throw new Error(`No browser coverage for "${testTitle}": page was closed`);
+  }
   const coverage = await page.evaluate(
     () => (window as Window & { __coverage__?: object }).__coverage__,
   );
-  if (!coverage) return;
+  if (!coverage || Object.keys(coverage).length === 0) {
+    throw new Error(`No browser coverage for "${testTitle}" at ${page.url()}`);
+  }
   await mkdir('coverage/e2e/parts', { recursive: true });
   await writeFile(
     `coverage/e2e/parts/${testInfo.testId}.json`,
@@ -127,16 +132,17 @@ test('reads the homepage, project index and every case study', async ({
   }
 });
 
-test('opens a project from a direct URL and restores navigation after 404s', async ({
-  page,
-}) => {
+// Keep full document loads in separate tests so afterEach records each document.
+test('opens a project from a direct URL', async ({ page }) => {
   await page.goto('/projects/eventapo');
   await expect(page.getByText(/チケットのQRコード.*入退場/)).toBeVisible();
   await expect(
     page.getByRole('heading', { name: 'イベント管理サービス', level: 1 }),
   ).toBeVisible();
-  await page.evaluate(() => history.pushState({}, '', '/projects/unknown'));
-  await page.reload();
+});
+
+test('restores navigation after an unknown project URL', async ({ page }) => {
+  await page.goto('/projects/unknown');
   await expect(
     page.getByRole('heading', { name: 'ページが見つかりません' }),
   ).toBeVisible();
@@ -208,13 +214,14 @@ test('follows the OS color scheme and ignores an old manual preference', async (
   await expect(root).toHaveCSS('color-scheme', 'light');
 });
 
-test('recovers from the removed blog and unknown site addresses', async ({
-  page,
-}) => {
+test('shows the 404 page for the removed blog', async ({ page }) => {
   await page.goto('/blog/about-this-site');
   await expect(
     page.getByRole('heading', { name: 'ページが見つかりません' }),
   ).toBeVisible();
+});
+
+test('shows the 404 page for an unknown site address', async ({ page }) => {
   await page.goto('/absent');
   await expect(
     page.getByRole('heading', { name: 'ページが見つかりません' }),
