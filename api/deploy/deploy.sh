@@ -8,6 +8,9 @@ builder=asari-api-builder
 builder_home=/var/lib/asari-api-builder
 service=asari-website-api.service
 
+systemd_dir=/etc/systemd/system
+nginx_site=/etc/nginx/sites-enabled/asari-website-api.conf
+
 retry_failed=false
 if [[ ${1:-} == --retry-failed && $# -eq 1 ]]; then
   retry_failed=true
@@ -19,6 +22,90 @@ fi
 # The timer and manual invocations share the same executable and state.
 exec 9>"$state/deploy.lock"
 flock 9
+
+builder_go() {
+  runuser -u "$builder" -- env HOME="$builder_home" CGO_ENABLED=0 GOTOOLCHAIN=local \
+    "$install_dir/go/bin/go" "$@"
+}
+
+builder_git() {
+  runuser -u "$builder" -- git -C "$work/source" "$@"
+}
+
+build_inputs() {
+  builder_git ls-tree -r -z "$1:api" |
+    while IFS= read -r -d '' entry; do
+      case "${entry#*$'\t'}" in
+        deploy/* | README.md | *_test.go) continue ;;
+      esac
+      printf '%s\0' "$entry"
+    done |
+    git hash-object --stdin
+}
+
+go_version_in_binary() {
+  "$install_dir/go/bin/go" version "$1" | awk '{ print $NF }'
+}
+
+record_release() {
+  local deployed_revision=$1 release_file
+  release_file=$(mktemp "$state/release.XXXXXXXX")
+  jq -n --arg revision "$deployed_revision" --arg go "$go_version" \
+    --arg inputs "$inputs" --arg build_id "$build_id" \
+    '{revision: $revision, goVersion: $go, inputs: $inputs, buildId: $build_id}' > "$release_file"
+  mv -f "$release_file" "$state/release.json"
+}
+
+record_host_config() {
+  local expected file blob
+  expected=$(mktemp "$state/host-config-expected.XXXXXXXX")
+  printf '%s\n' "$revision" > "$expected"
+  for file in deploy.sh nginx.conf asari-website-api.service asari-website-api-deploy.service asari-website-api-deploy.timer; do
+    blob=$(builder_git rev-parse "HEAD:api/deploy/$file")
+    printf '%s %s\n' "$file" "$blob" >> "$expected"
+  done
+  mv -f "$expected" "$state/host-config-expected"
+}
+
+check_host_config() {
+  local report checked_revision file expected installed actual
+  report=$(mktemp "$state/host-config.XXXXXXXX")
+  {
+    read -r checked_revision
+    printf 'Configuration files expected by %s\n' "$checked_revision"
+    while read -r file expected; do
+      case "$file" in
+        deploy.sh) installed="$install_dir/deploy" ;;
+        nginx.conf) installed="$nginx_site" ;;
+        *.service | *.timer) installed="$systemd_dir/$file" ;;
+        *) continue ;;
+      esac
+      if ! actual=$(git hash-object --no-filters -- "$installed" 2>/dev/null) || [[ "$actual" != "$expected" ]]; then
+        printf 'Manual configuration review required: api/deploy/%s -> %s\n' "$file" "$installed"
+      fi
+    done
+  } < "$state/host-config-expected" > "$report"
+  if ! cmp -s "$report" "$state/host-config-review"; then
+    cat "$report"
+  fi
+  mv -f "$report" "$state/host-config-review"
+}
+
+legacy_revision() {
+  [[ -s "$state/source-tree" && -x "$install_dir/api" ]] || return 1
+  [[ $(go_version_in_binary "$install_dir/api") == "$go_version" ]] || return 1
+  local old_revision old_tree
+  old_revision=$("$install_dir/go/bin/go" version -m "$install_dir/api" |
+    awk -F '\t' '$2 == "build" && $3 ~ /^vcs\.revision=/ { sub(/^vcs\.revision=/, "", $3); print $3 }')
+  [[ "$old_revision" =~ ^[0-9a-f]{40}$ ]] || return 1
+  if ! builder_git cat-file -e "$old_revision:api" 2>/dev/null; then
+    builder_git fetch --quiet --depth=1 --no-tags origin "$old_revision" || return 1
+  fi
+  old_tree=$(builder_git rev-parse "$old_revision:api") || return 1
+  [[ "$old_tree" == "$(< "$state/source-tree")" ]] || return 1
+  [[ $(build_inputs "$old_revision") == "$inputs" ]] || return 1
+  printf '%s\n' "$old_revision"
+}
 
 github() {
   curl --fail --silent --show-error --retry 2 --max-time 15 \
@@ -37,7 +124,15 @@ wait_for_health() {
 }
 
 revision=$(github 'commits/main' | jq -er '.sha | select(test("^[0-9a-f]{40}$"))')
-if [[ -f "$state/revision" && $(< "$state/revision") == "$revision" ]]; then
+go_version=$(builder_go -C "$builder_home" env GOVERSION)
+if [[ -z "$go_version" ]]; then
+  echo "Unable to determine the Go build version" >&2
+  exit 1
+fi
+if [[ -x "$install_dir/api" && -f "$state/revision" && $(< "$state/revision") == "$revision" &&
+      -f "$state/release.json" && -f "$state/host-config-expected" ]] &&
+    jq -e --arg go "$go_version" '.goVersion == $go' "$state/release.json" >/dev/null; then
+  check_host_config
   exit 0
 fi
 checks=$(github "commits/${revision}/check-runs?check_name=Required%20CI") || {
@@ -87,22 +182,34 @@ if [[ "$actual" != "$revision" ]]; then
   echo 'main advanced while checking CI; will retry'
   exit 0
 fi
-source_tree=$(runuser -u "$builder" -- git -C "$work/source" rev-parse HEAD:api)
-if [[ -f "$state/source-tree" && $(< "$state/source-tree") == "$source_tree" ]]; then
+record_host_config
+check_host_config
+inputs=$(build_inputs HEAD)
+build_id=$(printf '%s\n' "$inputs" "$go_version" | git hash-object --stdin)
+if [[ -x "$install_dir/api" && -f "$state/release.json" ]] &&
+    jq -e --arg id "$build_id" '.buildId == $id' "$state/release.json" >/dev/null; then
   printf '%s\n' "$revision" > "$state/revision"
   exit 0
 fi
-
+if [[ ! -e "$state/release.json" ]] && adopted_revision=$(legacy_revision); then
+  record_release "$adopted_revision"
+  printf '%s\n' "$revision" > "$state/revision"
+  printf 'Recorded the existing API build from %s (%s)\n' "$adopted_revision" "$go_version"
+  exit 0
+fi
 mkdir -p "$state/failed-builds"
-failed_build="$state/failed-builds/$source_tree"
+failed_build="$state/failed-builds/$build_id"
 if [[ -f "$failed_build" ]] && ! "$retry_failed"; then
-  echo "Skipping $revision: API tree $source_tree failed deployment previously; use --retry-failed to retry"
+  echo "Skipping $revision: API build $build_id ($go_version) failed deployment previously; use --retry-failed to retry"
   exit 0
 fi
 
-runuser -u "$builder" -- env HOME="$builder_home" CGO_ENABLED=0 \
-  "$install_dir/go/bin/go" -C "$work/source/api" build -trimpath -o "$work/api" .
+builder_go -C "$work/source/api" build -trimpath -o "$work/api" .
 test -f "$work/api" && test ! -L "$work/api"
+if [[ $(go_version_in_binary "$work/api") != "$go_version" ]]; then
+  echo "Built API Go version differs from the planned version $go_version" >&2
+  exit 1
+fi
 install -m 0755 "$work/api" "$install_dir/api.next"
 has_previous=false
 if [[ -f "$install_dir/api" ]]; then
@@ -113,15 +220,15 @@ mv -f "$install_dir/api.next" "$install_dir/api"
 
 if systemctl restart "$service" && wait_for_health; then
   rm -f -- "$failed_build"
-  printf '%s\n' "$source_tree" > "$state/source-tree"
+  record_release "$revision"
   printf '%s\n' "$revision" > "$state/revision"
-  echo "Deployed $revision"
+  echo "Deployed API binary from $revision ($go_version)"
   exit 0
 fi
 
 echo "Startup or health check failed for $revision" >&2
 if ! printf '%s\n' "$revision" > "$failed_build"; then
-  echo "Could not record failed API tree $source_tree" >&2
+  echo "Could not record failed API build $build_id" >&2
 fi
 if "$has_previous"; then
   if mv -f "$install_dir/api.previous" "$install_dir/api" &&

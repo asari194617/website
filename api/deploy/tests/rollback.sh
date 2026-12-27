@@ -10,6 +10,8 @@ mkdir -p "$fixture"/{install,state,builder,bin}
 sed -e "s|^install_dir=.*|install_dir=$fixture/install|" \
   -e "s|^state=.*|state=$fixture/state|" \
   -e "s|^builder_home=.*|builder_home=$fixture/builder|" \
+  -e "s|^systemd_dir=.*|systemd_dir=$fixture/systemd|" \
+  -e "s|^nginx_site=.*|nginx_site=$fixture/nginx.conf|" \
   "$script_dir/../deploy.sh" > "$fixture/deploy.sh"
 
 cat > "$fixture/bin/deploy-stub" <<'EOF'
@@ -38,7 +40,9 @@ case "${0##*/}" in
     shift 3
     case "$1 ${!#}" in
       'git HEAD') printf '%s\n' "$DEPLOY_REVISION" ;;
-      'git HEAD:api') printf '%s\n' "$DEPLOY_TREE" ;;
+      'git HEAD:api') printf '100644 blob %s\tmain.go\000' "$DEPLOY_TREE" ;;
+      'git HEAD:api/deploy/'*) printf '%040d\n' 0 ;;
+      'env GOVERSION') printf 'go1.27.5\n' ;;
       'git '*) [[ "$*" == *' clone '* ]] ;;
       'env .')
         while [[ "$1" != -o ]]; do shift; done
@@ -59,6 +63,7 @@ case "${0##*/}" in
       *) echo "Unexpected systemctl action: $1" >&2; exit 2 ;;
     esac
     ;;
+  go) printf '%s: go1.27.5\n' "$2" ;;
   chown|sleep|flock) ;;
   *) exit 2 ;;
 esac
@@ -71,6 +76,8 @@ done
 if ! command -v flock >/dev/null; then
   ln -s deploy-stub "$fixture/bin/flock"
 fi
+mkdir -p "$fixture/install/go/bin"
+ln -s "$fixture/bin/deploy-stub" "$fixture/install/go/bin/go"
 export PATH="$fixture/bin:$PATH"
 
 revision_a=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
@@ -106,7 +113,9 @@ expect_events 'build B' 'restart B' 'restart A'
 grep -q '^check A$' "$fixture/events"
 grep -q 'previous API passed its health check' "$fixture/stderr"
 [[ $(<"$fixture/state/revision") == "$revision_a" ]]
-[[ $(<"$fixture/state/failed-builds/tree-b") == "$revision_b" ]]
+input_b=$(printf '100644 blob tree-b\tmain.go\000' | git hash-object --stdin)
+build_b=$(printf '%s\n' "$input_b" go1.27.5 | git hash-object --stdin)
+[[ $(<"$fixture/state/failed-builds/$build_b") == "$revision_b" ]]
 
 # Both main at B and a later frontend-only commit omit the rejected API tree.
 expect_deploy 0
@@ -144,5 +153,5 @@ export DEPLOY_BINARY=B DEPLOY_REVISION="$revision_frontend" DEPLOY_TREE=tree-b D
 expect_deploy 0 --retry-failed
 expect_events 'build B' 'restart B'
 [[ $(<"$fixture/state/revision") == "$revision_frontend" ]]
-[[ ! -e "$fixture/state/failed-builds/tree-b" ]]
+[[ ! -e "$fixture/state/failed-builds/$build_b" ]]
 echo 'API deployment rollback tests passed'
