@@ -5,6 +5,11 @@ updates:
     schedule:
       interval: weekly
     groups:
+      vitest:
+        patterns:
+          - vitest
+          - '@vitest/browser-playwright'
+          - '@vitest/coverage-v8'
       patch-and-minor:
         update-types: [minor, patch]
   - package-ecosystem: github-actions
