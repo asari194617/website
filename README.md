@@ -68,3 +68,5 @@ GitHub の `main` を本番ブランチとして Worker `asari-website` に接�
 | Build variable    | `NODE_VERSION=24.18.0` |
 
 `cloudflare.config.ts` が独自ドメインと SPA のアセットルーティングを定義します。GitHub では `main` への変更を PR 経由に制限し、`Required CI` の成功を要求します。
+
+配信用と E2E のビルドには Preact の React 互換ランタイムを使用します。初回表示に必要な CSS は HTML に埋め込み、生成した `_headers` の CSP は埋め込んだ CSS のハッシュだけを追加で許可します。CSS が参照するフォントは引き続きハッシュ付きアセットとして配信します。
