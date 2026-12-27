@@ -72,7 +72,7 @@ test('starts Cloudflare Web Analytics after the first paint', async ({
   await expect(beacon).toHaveCount(1);
   await expect(beacon).toHaveAttribute(
     'data-cf-beacon',
-    JSON.stringify({ token }),
+    JSON.stringify({ token, version: '2024.11.0', r: 1, spa: 2 }),
   );
   await expect(beacon).toHaveAttribute('fetchpriority', 'low');
   await expect

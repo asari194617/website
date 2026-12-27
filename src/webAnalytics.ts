@@ -12,7 +12,13 @@ async function loadWebAnalytics() {
     beacon.type = 'module';
     beacon.src = 'https://static.cloudflareinsights.com/beacon.min.js';
     beacon.fetchPriority = 'low';
-    beacon.dataset.cfBeacon = JSON.stringify({ token });
+    // Use the same proxied-site settings as Cloudflare's automatic snippet.
+    beacon.dataset.cfBeacon = JSON.stringify({
+      token,
+      version: '2024.11.0',
+      r: 1,
+      spa: 2,
+    });
     document.head.append(beacon);
   } catch {
     // Analytics is optional when the config request fails.
