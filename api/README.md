@@ -4,7 +4,7 @@
 
 Run `go run .` from this directory to serve the API on `127.0.0.1:18082`. Set `LISTEN_ADDR` or `PUBLICATIONS_FILE` to change the listener or snapshot file. Run `go test -race ./...` to exercise fetching, pagination, and snapshot recovery.
 
-Production uses the nginx virtual host and systemd units in `deploy/`. The timer checks GitHub's protected `main` branch every five minutes. It builds under the unprivileged `asari-api-builder` account after the exact commit passes `Required CI`. It restarts the service when the `api/` tree changes and rolls back the executable if the health check fails. The initial host setup installs Go at `/opt/asari-website-api/go`, the deployment entry point at `/opt/asari-website-api/deploy`, and a Let's Encrypt certificate for `api.asari194617.com`. Service logs are available through `journalctl -u asari-website-api -u asari-website-api-deploy`.
+Production uses the nginx virtual host and systemd units in `deploy/`. The timer checks GitHub's protected `main` branch every five minutes. After the exact commit passes `Required CI`, it rebuilds under the unprivileged `asari-api-builder` account when the Go build inputs or the installed Go toolchain change. The deployer rolls back the executable if its health check fails. See [the deployment runbook](deploy/README.md) for build records and host configuration updates.
 
 ## Publication freshness
 
