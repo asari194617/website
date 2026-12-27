@@ -33,10 +33,14 @@ function browserCoverage(): Plugin {
   };
 }
 
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, isPreview, mode }) => {
   const e2e = mode === 'e2e';
+  const dev = command === 'serve' && !isPreview;
   return {
     plugins: [react(), e2e ? browserCoverage() : cloudflare()],
+    server: dev
+      ? { proxy: { '^/v1/publications(?:[?]|$)': 'http://127.0.0.1:18082' } }
+      : undefined,
     build: e2e ? { sourcemap: true, outDir: 'dist-e2e' } : undefined,
   };
 });
