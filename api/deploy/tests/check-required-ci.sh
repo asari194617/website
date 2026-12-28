@@ -32,10 +32,10 @@ echo 'Unexpected curl request' >&2
 exit 99
 EOF
 
-# Reaching this command means the gate allowed the deploy to start.
+# Reaching this command means the gate allowed artifact preparation.
 cat > "$sandbox/bin/mktemp" <<'EOF'
 #!/usr/bin/env bash
-echo 'Reached build preparation' >&2
+echo 'Reached artifact preparation' >&2
 exit 42
 EOF
 
@@ -43,13 +43,6 @@ EOF
 cat > "$sandbox/bin/flock" <<'EOF'
 #!/usr/bin/env bash
 test "$#" -eq 1 && test "$1" = 9
-EOF
-cat > "$sandbox/bin/runuser" <<'EOF'
-#!/usr/bin/env bash
-case "$*" in
-  *' env GOVERSION') printf 'go1.27.5\n' ;;
-  *) echo 'Unexpected runuser command' >&2; exit 99 ;;
-esac
 EOF
 cat > "$sandbox/bin/systemctl" <<'EOF'
 #!/usr/bin/env bash
@@ -69,7 +62,7 @@ expect_case() {
       "$label" "$expected_status" "$expected_message" "$status" "$output" >&2
     exit 1
   fi
-  if [[ $expected_status != 42 && $output == *'Reached build preparation'* ]]; then
+  if [[ $expected_status != 42 && $output == *'Reached artifact preparation'* ]]; then
     printf '%s: deployment started despite the CI gate\n' "$label" >&2
     exit 1
   fi
@@ -102,5 +95,5 @@ expect_case 'inconsistent status and conclusion' \
   '{"check_runs":[{"name":"Required CI","app":{"slug":"github-actions"},"status":"queued","conclusion":"success"}]}' 0 1 "$invalid"
 expect_case 'invalid JSON' 'error' 0 1 "$invalid"
 expect_case 'empty response' '' 0 1 "$invalid"
-expect_case 'retry after failed CI reaches deployment' "$success" 0 42 'Reached build preparation'
+expect_case 'retry after failed CI reaches deployment' "$success" 0 42 'Reached artifact preparation'
 printf 'Required CI deployment gate tests passed\n'

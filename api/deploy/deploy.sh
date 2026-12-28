@@ -4,8 +4,6 @@ set -euo pipefail
 repo=asari194617/website
 install_dir=/opt/asari-website-api
 state=/var/lib/asari-website-api-deploy
-builder=asari-api-builder
-builder_home=/var/lib/asari-api-builder
 service=asari-website-api.service
 
 systemd_dir=/etc/systemd/system
@@ -23,36 +21,10 @@ fi
 exec 9>"$state/deploy.lock"
 flock 9
 
-builder_go() {
-  runuser -u "$builder" -- env HOME="$builder_home" CGO_ENABLED=0 GOTOOLCHAIN=local \
-    "$install_dir/go/bin/go" "$@"
-}
-
-builder_git() {
-  runuser -u "$builder" -- git -C "$work/source" "$@"
-}
-
-build_inputs() {
-  builder_git ls-tree -r -z "$1:api" |
-    while IFS= read -r -d '' entry; do
-      case "${entry#*$'\t'}" in
-        deploy/* | README.md | *_test.go) continue ;;
-      esac
-      printf '%s\0' "$entry"
-    done |
-    git hash-object --stdin
-}
-
-go_version_in_binary() {
-  "$install_dir/go/bin/go" version "$1" | awk '{ print $NF }'
-}
-
 record_release() {
-  local deployed_revision=$1 release_file
+  local release_file
   release_file=$(mktemp "$state/release.XXXXXXXX")
-  jq -n --arg revision "$deployed_revision" --arg go "$go_version" \
-    --arg inputs "$inputs" --arg build_id "$build_id" \
-    '{revision: $revision, goVersion: $go, inputs: $inputs, buildId: $build_id}' > "$release_file"
+  jq --arg digest "$binary_digest" 'del(.hostConfig) + {assetDigest: $digest}' "$work/build.json" > "$release_file"
   mv -f "$release_file" "$state/release.json"
 }
 
@@ -61,7 +33,7 @@ record_host_config() {
   expected=$(mktemp "$state/host-config-expected.XXXXXXXX")
   printf '%s\n' "$revision" > "$expected"
   for file in deploy.sh nginx.conf asari-website-api.service asari-website-api-deploy.service asari-website-api-deploy.timer; do
-    blob=$(builder_git rev-parse "HEAD:api/deploy/$file")
+    blob=$(jq -er --arg file "$file" '.hostConfig[$file]' "$work/build.json")
     printf '%s %s\n' "$file" "$blob" >> "$expected"
   done
   mv -f "$expected" "$state/host-config-expected"
@@ -91,25 +63,33 @@ check_host_config() {
   mv -f "$report" "$state/host-config-review"
 }
 
-legacy_revision() {
-  [[ -s "$state/source-tree" && -x "$install_dir/api" ]] || return 1
-  [[ $(go_version_in_binary "$install_dir/api") == "$go_version" ]] || return 1
-  local old_revision old_tree
-  old_revision=$("$install_dir/go/bin/go" version -m "$install_dir/api" |
-    awk -F '\t' '$2 == "build" && $3 ~ /^vcs\.revision=/ { sub(/^vcs\.revision=/, "", $3); print $3 }')
-  [[ "$old_revision" =~ ^[0-9a-f]{40}$ ]] || return 1
-  if ! builder_git cat-file -e "$old_revision:api" 2>/dev/null; then
-    builder_git fetch --quiet --depth=1 --no-tags origin "$old_revision" || return 1
-  fi
-  old_tree=$(builder_git rev-parse "$old_revision:api") || return 1
-  [[ "$old_tree" == "$(< "$state/source-tree")" ]] || return 1
-  [[ $(build_inputs "$old_revision") == "$inputs" ]] || return 1
-  printf '%s\n' "$old_revision"
-}
-
 github() {
   curl --fail --silent --show-error --retry 2 --max-time 15 \
     -H 'Accept: application/vnd.github+json' "https://api.github.com/repos/${repo}/$1"
+}
+
+asset_digest() {
+  local name=$1
+  jq -er --arg name "$name" '
+    [.assets[] | select(.name == $name and .state == "uploaded")] |
+    select(length == 1) | .[0].digest | select(test("^sha256:[0-9a-f]{64}$"))
+  ' "$work/release.json"
+}
+
+download_asset() {
+  local name=$1 digest=$2 destination=$3 actual
+  curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
+    --retry 2 --max-time 90 --output "$destination" \
+    "https://github.com/$repo/releases/download/$tag/$name"
+  actual=$(sha256sum "$destination")
+  if [[ "${actual%% *}" != "${digest#sha256:}" ]]; then
+    printf 'API release asset checksum mismatch: %s\n' "$name" >&2
+    return 1
+  fi
+}
+
+artifact_installed() {
+  jq -e '.assetDigest | type == "string" and test("^sha256:[0-9a-f]{64}$")' "$state/release.json" >/dev/null
 }
 
 wait_for_health() {
@@ -124,14 +104,8 @@ wait_for_health() {
 }
 
 revision=$(github 'commits/main' | jq -er '.sha | select(test("^[0-9a-f]{40}$"))')
-go_version=$(builder_go -C "$builder_home" env GOVERSION)
-if [[ -z "$go_version" ]]; then
-  echo "Unable to determine the Go build version" >&2
-  exit 1
-fi
 if [[ -x "$install_dir/api" && -f "$state/revision" && $(< "$state/revision") == "$revision" &&
-      -f "$state/release.json" && -f "$state/host-config-expected" ]] &&
-    jq -e --arg go "$go_version" '.goVersion == $go' "$state/release.json" >/dev/null; then
+      -f "$state/release.json" && -f "$state/host-config-expected" ]] && artifact_installed; then
   check_host_config
   exit 0
 fi
@@ -172,31 +146,55 @@ case "$ci_result" in
     ;;
 esac
 
-work=$(mktemp -d "$builder_home/build.XXXXXXXX")
+work=$(mktemp -d "$state/download.XXXXXXXX")
 trap 'rm -rf -- "$work"; rm -f -- "$install_dir/api.next"' EXIT
-chown "$builder" "$work"
-runuser -u "$builder" -- git -c core.hooksPath=/dev/null clone --quiet --depth=1 --branch main \
-  "https://github.com/${repo}.git" "$work/source"
-actual=$(runuser -u "$builder" -- git -C "$work/source" rev-parse HEAD)
-if [[ "$actual" != "$revision" ]]; then
-  echo 'main advanced while checking CI; will retry'
-  exit 0
-fi
+tag="api-$revision"
+status=$(curl --silent --show-error --retry 2 --max-time 15 \
+  -H 'Accept: application/vnd.github+json' --output "$work/release.json" --write-out '%{http_code}' \
+  "https://api.github.com/repos/$repo/releases/tags/$tag")
+case "$status" in
+  200) ;;
+  404) printf 'Waiting for API artifact for %s\n' "$revision"; exit 0 ;;
+  *) printf 'Could not fetch API release %s (HTTP %s)\n' "$tag" "$status" >&2; exit 1 ;;
+esac
+jq -e --arg tag "$tag" '.tag_name == $tag and .draft == false' "$work/release.json" >/dev/null
+github "git/ref/tags/$tag" | jq -e --arg tag "$tag" --arg revision "$revision" \
+  '.ref == ("refs/tags/" + $tag) and .object.type == "commit" and .object.sha == $revision' >/dev/null
+manifest_digest=$(asset_digest asari-website-api-build.json)
+binary_digest=$(asset_digest asari-website-api-linux-amd64)
+download_asset asari-website-api-build.json "$manifest_digest" "$work/build.json"
+jq -e --arg revision "$revision" '
+  def sha: type == "string" and test("^[0-9a-f]{40}$");
+  .revision == $revision and .platform == "linux/amd64" and
+  (.goVersion | type == "string" and test("^go[0-9]+\\.[0-9]+\\.[0-9]+$")) and
+  (.inputs | sha) and (.buildId | sha) and
+  (.hostConfig["deploy.sh"] | sha) and (.hostConfig["nginx.conf"] | sha) and
+  (.hostConfig["asari-website-api.service"] | sha) and
+  (.hostConfig["asari-website-api-deploy.service"] | sha) and
+  (.hostConfig["asari-website-api-deploy.timer"] | sha)
+' "$work/build.json" >/dev/null
+inputs=$(jq -er '.inputs' "$work/build.json")
+go_version=$(jq -er '.goVersion' "$work/build.json")
+build_id=$(printf '%s\n' "$inputs" "$go_version" | git hash-object --stdin)
+jq -e --arg id "$build_id" '.buildId == $id' "$work/build.json" >/dev/null
+
 record_host_config
 check_host_config
-inputs=$(build_inputs HEAD)
-build_id=$(printf '%s\n' "$inputs" "$go_version" | git hash-object --stdin)
 if [[ -x "$install_dir/api" && -f "$state/release.json" ]] &&
     jq -e --arg id "$build_id" '.buildId == $id' "$state/release.json" >/dev/null; then
+  # The first artifact-based install can keep serving the same code during the switch.
+  if ! artifact_installed; then
+    download_asset asari-website-api-linux-amd64 "$binary_digest" "$work/api"
+    cp -p "$install_dir/api" "$install_dir/api.previous"
+    install -m 0755 "$work/api" "$install_dir/api.next"
+    mv -f "$install_dir/api.next" "$install_dir/api"
+    record_release
+    printf 'Installed verified GitHub Actions artifact for equivalent API build %s (%s)\n' "$revision" "$go_version"
+  fi
   printf '%s\n' "$revision" > "$state/revision"
   exit 0
 fi
-if [[ ! -e "$state/release.json" ]] && adopted_revision=$(legacy_revision); then
-  record_release "$adopted_revision"
-  printf '%s\n' "$revision" > "$state/revision"
-  printf 'Recorded the existing API build from %s (%s)\n' "$adopted_revision" "$go_version"
-  exit 0
-fi
+
 mkdir -p "$state/failed-builds"
 failed_build="$state/failed-builds/$build_id"
 if [[ -f "$failed_build" ]] && ! "$retry_failed"; then
@@ -204,12 +202,7 @@ if [[ -f "$failed_build" ]] && ! "$retry_failed"; then
   exit 0
 fi
 
-builder_go -C "$work/source/api" build -trimpath -o "$work/api" .
-test -f "$work/api" && test ! -L "$work/api"
-if [[ $(go_version_in_binary "$work/api") != "$go_version" ]]; then
-  echo "Built API Go version differs from the planned version $go_version" >&2
-  exit 1
-fi
+download_asset asari-website-api-linux-amd64 "$binary_digest" "$work/api"
 install -m 0755 "$work/api" "$install_dir/api.next"
 has_previous=false
 if [[ -f "$install_dir/api" ]]; then
@@ -220,9 +213,9 @@ mv -f "$install_dir/api.next" "$install_dir/api"
 
 if systemctl restart "$service" && wait_for_health; then
   rm -f -- "$failed_build"
-  record_release "$revision"
+  record_release
   printf '%s\n' "$revision" > "$state/revision"
-  echo "Deployed API binary from $revision ($go_version)"
+  echo "Deployed verified GitHub Actions artifact for $revision ($go_version)"
   exit 0
 fi
 

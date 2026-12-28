@@ -142,3 +142,43 @@ jobs:
           STORYBOOK: ${{ needs.storybook.result }}
           GO_API: ${{ needs.go-api.result }}
         run: test "$QUALITY,$COVERAGE,$STORYBOOK,$GO_API" = success,success,success,success
+
+  publish-api:
+    name: Publish API release
+    needs: required
+    if: github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        with:
+          go-version-file: api/go.mod
+          cache: false
+      - name: Build and publish verified Linux API
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="api-$GITHUB_SHA"
+          if existing=$(gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json isDraft,assets,targetCommitish); then
+            jq -e --arg sha "$GITHUB_SHA" '.targetCommitish == $sha' <<<"$existing" >/dev/null
+            if jq -e '.isDraft == false' <<<"$existing" >/dev/null; then
+              jq -e '([.assets[].name] | sort) == ["asari-website-api-build.json", "asari-website-api-linux-amd64"]' \
+                <<<"$existing" >/dev/null
+              exit 0
+            fi
+          fi
+          output="$RUNNER_TEMP/api-release"
+          bash api/deploy/build-release.sh "$GITHUB_SHA" "$output"
+          if [[ -z "$existing" ]]; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --draft \
+              --title "Publications API $GITHUB_SHA" --notes "Linux amd64 API built after Required CI."
+          fi
+          gh release upload "$tag" --repo "$GITHUB_REPOSITORY" --clobber \
+            "$output/asari-website-api-linux-amd64" "$output/asari-website-api-build.json"
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false
