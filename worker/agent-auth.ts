@@ -101,6 +101,9 @@ export async function exchangeIdentity(request: Request, env: AgentBindings) {
   if (text === undefined) return agentJSON({ error: 'invalid_request' }, error);
 
   const params = new URLSearchParams(text);
+  // The issuer has no Poppy sign-in and has never issued a refresh token.
+  if (params.get('grant_type') === 'refresh_token')
+    return agentJSON({ error: 'invalid_grant' }, 400);
   if (params.get('grant_type') !== jwtBearerGrant)
     return agentJSON({ error: 'unsupported_grant_type' }, 400);
   const assertions = params.getAll('assertion');
@@ -135,6 +138,44 @@ export async function exchangeIdentity(request: Request, env: AgentBindings) {
   return agentJSON({ error: 'invalid_grant' }, 400);
 }
 
+async function isAccessToken(token: string, key: Uint8Array) {
+  try {
+    const { payload } = await jwtVerify(token, key, {
+      algorithms: ['HS256'],
+      issuer: siteOrigin,
+      // Tokens issued before the resource identifier changed expire normally.
+      audience: [siteOrigin, apiURL],
+      typ: 'JWT',
+      requiredClaims: ['iat', 'exp', 'sub', 'jti'],
+      maxTokenAge: tokenLifetime,
+    });
+    return payload.scope === scope;
+  } catch {
+    return false;
+  }
+}
+
+export async function revokeToken(request: Request, env: AgentBindings) {
+  if (request.method !== 'POST') return methodNotAllowed('POST');
+  const { text, error } = await readBody(
+    request,
+    'application/x-www-form-urlencoded',
+  );
+  if (text === undefined) return agentJSON({ error: 'invalid_request' }, error);
+  const params = new URLSearchParams(text);
+  const tokens = params.getAll('token');
+  if (tokens.length !== 1 || !tokens[0])
+    return agentJSON({ error: 'invalid_request' }, 400);
+  const key = signingKey(env);
+  if (
+    params.get('token_type_hint') === 'access_token' ||
+    (key && (await isAccessToken(tokens[0], key)))
+  ) {
+    return agentJSON({ error: 'unsupported_token_type' }, 400);
+  }
+  return new Response(null, { headers: { 'Cache-Control': 'no-store' } });
+}
+
 export async function readPages(request: Request, env: AgentBindings) {
   if (request.method !== 'GET') return methodNotAllowed('GET');
   const key = signingKey(env);
@@ -143,24 +184,8 @@ export async function readPages(request: Request, env: AgentBindings) {
   const token = request.headers
     .get('Authorization')
     ?.match(/^Bearer ([A-Za-z0-9_.-]{1,2048})$/i)?.[1];
-  if (token) {
-    let granted = false;
-    try {
-      const { payload } = await jwtVerify(token, key, {
-        algorithms: ['HS256'],
-        issuer: siteOrigin,
-        // Tokens issued before the resource identifier changed expire normally.
-        audience: [siteOrigin, apiURL],
-        typ: 'JWT',
-        requiredClaims: ['iat', 'exp', 'sub', 'jti'],
-        maxTokenAge: tokenLifetime,
-      });
-      granted = payload.scope === scope;
-    } catch {
-      // Missing, invalid, and expired credentials share a response.
-    }
-    if (granted) return agentJSON({ pages: await sitePages() });
-  }
+  if (token && (await isAccessToken(token, key)))
+    return agentJSON({ pages: await sitePages() });
 
   return agentJSON({ error: 'unauthorized' }, 401, {
     'WWW-Authenticate': `Bearer realm="asari-website", scope="${scope}", resource_metadata="${siteOrigin}${paths.resourceMetadata}"`,

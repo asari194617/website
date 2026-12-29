@@ -110,6 +110,35 @@ describe('public agent interfaces', () => {
     expect((await readWithAudience(siteOrigin + '/other')).status).toBe(401);
   });
 
+  it('rejects unavailable refresh grants and supports Poppy refresh-token revocation', async () => {
+    const form = (body: Record<string, string>) => ({
+      method: 'POST',
+      body: new URLSearchParams(body),
+    });
+    const refresh = await call(
+      paths.token,
+      form({
+        grant_type: 'refresh_token',
+        refresh_token: 'unknown',
+      }),
+    );
+    expect(refresh.status).toBe(400);
+    expect(await refresh.json()).toEqual({ error: 'invalid_grant' });
+    expect((await call(paths.revoke, form({ token: 'unknown' }))).status).toBe(
+      200,
+    );
+    const issued = await call(paths.register, post({ method: 'anonymous' }));
+    const { access_token } = await issued.json();
+    const revokeAccess = await call(
+      paths.revoke,
+      form({ token: access_token }),
+    );
+    expect(revokeAccess.status).toBe(400);
+    expect(await revokeAccess.json()).toEqual({
+      error: 'unsupported_token_type',
+    });
+  });
+
   it('returns site sections and their links over HTTP and A2A', async () => {
     const result = await call(paths.search + '?q=Taskly');
     expect(result.status).toBe(200);

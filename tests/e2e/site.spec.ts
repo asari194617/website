@@ -501,3 +501,50 @@ test('retains keyboard focus while newer articles arrive on the homepage', async
     releaseResponse();
   }
 });
+
+type BrowserTool = {
+  name: string;
+  execute(input: { query: string }): Promise<{
+    markdown?: string;
+    structuredContent?: { markdown: string };
+  }>;
+};
+
+declare global {
+  interface Window {
+    registeredSearchTool?: BrowserTool;
+  }
+}
+
+for (const api of ['toolManager', 'modelContext'] as const) {
+  test(`registers and runs the public search tool with ${api}`, async ({
+    page,
+  }) => {
+    await page.addInitScript((api) => {
+      Object.defineProperty(api === 'toolManager' ? window : document, api, {
+        value: {
+          registerTool(tool: BrowserTool) {
+            window.registeredSearchTool = tool;
+          },
+        },
+      });
+    }, api);
+    await page.route('**/.well-known/search?q=Taskly', (route) =>
+      route.fulfill({
+        contentType: 'text/markdown',
+        body: '# Search results\n\nTaskly',
+      }),
+    );
+    await page.goto('/');
+    await expect
+      .poll(() => page.evaluate(() => window.registeredSearchTool?.name))
+      .toBe('search_site');
+    const markdown = await page.evaluate(async () => {
+      const result = await window.registeredSearchTool?.execute({
+        query: ' Taskly ',
+      });
+      return result?.structuredContent?.markdown ?? result?.markdown;
+    });
+    expect(markdown).toContain('Taskly');
+  });
+}
