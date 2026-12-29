@@ -7,11 +7,20 @@ import {
 } from './model/usePublications';
 import { Home } from './pages/Home';
 import { NotFound } from './pages/NotFound';
+import { PageLoadError } from './pages/PageLoadError';
 import { Writing } from './pages/Writing';
 
-const About = lazy(() => import('./pages/About'));
-const Projects = lazy(() => import('./pages/Projects'));
-const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
+// Resolve failed imports to a page so the router remains usable.
+function pageLoadFailed(error: unknown) {
+  console.error('Could not load page module.', error);
+  return { default: PageLoadError };
+}
+
+const About = lazy(() => import('./pages/About').catch(pageLoadFailed));
+const Projects = lazy(() => import('./pages/Projects').catch(pageLoadFailed));
+const ProjectDetail = lazy(() =>
+  import('./pages/ProjectDetail').catch(pageLoadFailed),
+);
 
 export function App() {
   const location = useLocation();
