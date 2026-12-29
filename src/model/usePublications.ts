@@ -1,11 +1,14 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { Location } from 'react-router-dom';
 import type { Publication } from '../content/writing';
-import { parsePublications } from './publicationsResponse';
+import {
+  parsePublications,
+  publicationsArchiveURL,
+} from './publicationsResponse';
 
 export const publicationsURL = import.meta.env.DEV
   ? '/v1/publications'
-  : 'https://api.asari194617.com/v1/publications';
+  : publicationsArchiveURL;
 
 type Publications = {
   items: Publication[];
