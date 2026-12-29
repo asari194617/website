@@ -82,7 +82,7 @@ func (s *service) refresh(ctx context.Context) error {
 		current.Items = append(current.Items, item)
 	}
 	slices.SortFunc(current.Items, func(first, second publication) int {
-		return cmp.Or(cmp.Compare(second.Date, first.Date), cmp.Compare(first.URL, second.URL))
+		return cmp.Or(second.publishedAt.Compare(first.publishedAt), cmp.Compare(first.URL, second.URL))
 	})
 	if err := current.encode(); err != nil {
 		return err

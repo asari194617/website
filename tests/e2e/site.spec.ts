@@ -1,6 +1,13 @@
 import { createHash } from 'node:crypto';
 import { mkdir, writeFile } from 'node:fs/promises';
-import { expect, test, type Locator } from '@playwright/test';
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type TestInfo,
+} from '@playwright/test';
+import { publications } from '../../src/content/writing';
 
 const apiURL = 'https://api.asari194617.com/v1/publications';
 const beaconCDN = 'https://static.cloudflareinsights.com/beacon.min.js';
@@ -35,7 +42,7 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-test.afterEach(async ({ page }, testInfo) => {
+async function recordCoverage(page: Page, testInfo: TestInfo, suffix = '') {
   const testTitle = testInfo.titlePath.join(' › ');
   if (page.isClosed()) {
     throw new Error(`No browser coverage for "${testTitle}": page was closed`);
@@ -48,10 +55,12 @@ test.afterEach(async ({ page }, testInfo) => {
   }
   await mkdir('coverage/e2e/parts', { recursive: true });
   await writeFile(
-    `coverage/e2e/parts/${testInfo.testId}.json`,
+    `coverage/e2e/parts/${testInfo.testId}${suffix}.json`,
     JSON.stringify(coverage),
   );
-});
+}
+
+test.afterEach(({ page }, testInfo) => recordCoverage(page, testInfo));
 
 test('starts Cloudflare Web Analytics after the first paint', async ({
   page,
@@ -330,6 +339,32 @@ test('restores the project list position on back and opens new details at the to
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(position);
 });
 
+test('offers recovery when a lazy page fails to load', async ({
+  page,
+}, testInfo) => {
+  await page.route(
+    '**/assets/About-*.js',
+    (route) => route.fulfill({ status: 404 }),
+    { times: 1 },
+  );
+  await page.goto('/projects');
+  const menu = page.getByRole('navigation', { name: 'メイン' });
+  await menu.getByRole('link', { name: 'About' }).click();
+  const retry = page.getByRole('button', { name: '再読み込み' });
+  await expect(retry).toBeVisible();
+  await expect(page.getByRole('alert')).toContainText('読み込みエラー');
+  await expect(page).toHaveTitle('読み込みエラー | asari');
+  await menu.getByRole('link', { name: 'Projects' }).click();
+  await expect(page.getByRole('heading', { name: 'Projects' })).toBeVisible();
+  await menu.getByRole('link', { name: 'About' }).click();
+  await expect(retry).toBeVisible();
+  await recordCoverage(page, testInfo, '-before-reload');
+  await retry.click();
+  await expect(page).toHaveURL(/\/about$/);
+  await expect(page.getByRole('heading', { name: 'About' })).toBeVisible();
+  await expect(page).toHaveTitle('About | asari');
+});
+
 // Keep full document loads in separate tests so afterEach records each document.
 test('opens a project from a direct URL', async ({ page }) => {
   await page.goto('/projects/eventapo');
@@ -392,6 +427,66 @@ test('links experience, talks and external articles on mobile', async ({
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
     .toBe(320);
+});
+
+test('shows the latest title of a bundled article in Writing', async ({
+  page,
+}) => {
+  const updated = { ...publications[2], title: '改題後の記事タイトル' };
+  await page.route(apiURL, (route) =>
+    route.fulfill({ json: { items: [updated] } }),
+  );
+  await page.goto('/writing');
+  const article = page.getByRole('main').locator(`a[href="${updated.url}"]`);
+  await expect(article).toHaveCount(1);
+  await expect(article.locator('strong')).toHaveText(updated.title);
+});
+
+test('keeps keyboard focus until leaving the refreshed Writing list', async ({
+  page,
+}) => {
+  const article = {
+    title: '更新前の記事',
+    kind: '記事',
+    source: 'Qiita',
+    date: '2026-12-25',
+    url: 'https://qiita.com/asari194617/items/first',
+  };
+  await page.route(
+    apiURL,
+    (route) => route.fulfill({ json: { items: [article] } }),
+    { times: 1 },
+  );
+  await page.goto('/');
+  const original = page.getByRole('link', { name: /更新前の記事/ });
+  await expect(original).toBeVisible();
+  let release!: () => void;
+  const pending = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route(apiURL, async (route) => {
+    await pending;
+    await route.fallback();
+  });
+  try {
+    const refresh = page.waitForResponse(apiURL);
+    await page.getByRole('link', { name: '記事・登壇一覧' }).click();
+    await expect(page.getByRole('main')).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(original).toBeFocused();
+    release();
+    await (await refresh).finished();
+    await expect(original).toBeFocused();
+    await expect(original).toHaveAttribute('href', article.url);
+    await page.keyboard.press('Shift+Tab');
+    await expect(
+      page.getByRole('link', { name: 'Writing', exact: true }),
+    ).toBeFocused();
+    await expect(page.getByText('以前に公開した記事')).toBeVisible();
+    await expect(original).toHaveCount(0);
+  } finally {
+    release();
+  }
 });
 
 test('keeps the featured links when the publication archive is unavailable', async ({

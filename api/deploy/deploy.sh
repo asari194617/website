@@ -21,13 +21,6 @@ fi
 exec 9>"$state/deploy.lock"
 flock 9
 
-record_release() {
-  local release_file
-  release_file=$(mktemp "$state/release.XXXXXXXX")
-  jq --arg digest "$binary_digest" 'del(.hostConfig) + {assetDigest: $digest}' "$work/build.json" > "$release_file"
-  mv -f "$release_file" "$state/release.json"
-}
-
 record_host_config() {
   local expected file blob
   expected=$(mktemp "$state/host-config-expected.XXXXXXXX")
@@ -102,6 +95,52 @@ wait_for_health() {
   done
   return 1
 }
+
+install_candidate() {
+  local release_file
+  download_asset asari-website-api-linux-amd64 "$binary_digest" "$work/api"
+  install -m 0755 "$work/api" "$install_dir/api.next"
+  if [[ -f "$install_dir/api" ]]; then
+    cp -p "$install_dir/api" "$install_dir/api.previous"
+  else
+    rm -f -- "$install_dir/api.previous"
+  fi
+
+  # The pending manifest protects api.previous until we atomically commit
+  # this deployment by renaming the manifest to release.json.
+  release_file=$(mktemp "$work/release.XXXXXXXX")
+  jq --arg digest "$binary_digest" 'del(.hostConfig) + {assetDigest: $digest}' "$work/build.json" > "$release_file"
+  mv -f "$release_file" "$state/release.pending"
+  mv -f "$install_dir/api.next" "$install_dir/api"
+}
+
+rollback() {
+  if [[ -f "$install_dir/api.previous" ]]; then
+    # Keep the backup in case recovery itself is interrupted.
+    cp -p "$install_dir/api.previous" "$install_dir/api.next"
+    mv -f "$install_dir/api.next" "$install_dir/api"
+    if ! systemctl restart "$service" || ! wait_for_health; then
+      # The old executable is back on disk. Report the failure without
+      # forcing another restart on every timer tick.
+      rm -f -- "$state/release.pending"
+      echo "Rollback of $1 failed; previous API failed startup or its health check" >&2
+      return 1
+    fi
+    echo "Rolled back $1; previous API passed its health check" >&2
+  else
+    systemctl stop "$service"
+    rm -f -- "$install_dir/api"
+    echo "Stopped $1; no previous API executable was available" >&2
+  fi
+  rm -f -- "$state/release.pending"
+}
+
+# Recovery takes priority over GitHub availability and all skip conditions.
+if [[ -f "$state/release.pending" ]]; then
+  interrupted=$(jq -er '.revision' "$state/release.pending")
+  echo "Recovering interrupted deployment of $interrupted" >&2
+  rollback "$interrupted"
+fi
 
 revision=$(github 'commits/main' | jq -er '.sha | select(test("^[0-9a-f]{40}$"))')
 if [[ -x "$install_dir/api" && -f "$state/revision" && $(< "$state/revision") == "$revision" &&
@@ -184,11 +223,8 @@ if [[ -x "$install_dir/api" && -f "$state/release.json" ]] &&
     jq -e --arg id "$build_id" '.buildId == $id' "$state/release.json" >/dev/null; then
   # The first artifact-based install can keep serving the same code during the switch.
   if ! artifact_installed; then
-    download_asset asari-website-api-linux-amd64 "$binary_digest" "$work/api"
-    cp -p "$install_dir/api" "$install_dir/api.previous"
-    install -m 0755 "$work/api" "$install_dir/api.next"
-    mv -f "$install_dir/api.next" "$install_dir/api"
-    record_release
+    install_candidate
+    mv -f "$state/release.pending" "$state/release.json"
     printf 'Installed verified GitHub Actions artifact for equivalent API build %s (%s)\n' "$revision" "$go_version"
   fi
   printf '%s\n' "$revision" > "$state/revision"
@@ -202,18 +238,10 @@ if [[ -f "$failed_build" ]] && ! "$retry_failed"; then
   exit 0
 fi
 
-download_asset asari-website-api-linux-amd64 "$binary_digest" "$work/api"
-install -m 0755 "$work/api" "$install_dir/api.next"
-has_previous=false
-if [[ -f "$install_dir/api" ]]; then
-  cp -p "$install_dir/api" "$install_dir/api.previous"
-  has_previous=true
-fi
-mv -f "$install_dir/api.next" "$install_dir/api"
-
+install_candidate
 if systemctl restart "$service" && wait_for_health; then
   rm -f -- "$failed_build"
-  record_release
+  mv -f "$state/release.pending" "$state/release.json"
   printf '%s\n' "$revision" > "$state/revision"
   echo "Deployed verified GitHub Actions artifact for $revision ($go_version)"
   exit 0
@@ -223,17 +251,5 @@ echo "Startup or health check failed for $revision" >&2
 if ! printf '%s\n' "$revision" > "$failed_build"; then
   echo "Could not record failed API build $build_id" >&2
 fi
-if "$has_previous"; then
-  if mv -f "$install_dir/api.previous" "$install_dir/api" &&
-    systemctl restart "$service" && wait_for_health; then
-    echo "Rolled back $revision; previous API passed its health check" >&2
-  else
-    echo "Rollback of $revision failed; previous API could not be restored and verified" >&2
-  fi
-elif systemctl stop "$service"; then
-  rm -f -- "$install_dir/api"
-  echo "Stopped $revision; no previous API executable was available" >&2
-else
-  echo "Could not stop $revision; no previous API executable was available" >&2
-fi
+rollback "$revision"
 exit 1

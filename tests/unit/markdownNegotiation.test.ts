@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { projects } from '../../src/content/projects';
+import { publications } from '../../src/content/writing';
 import worker from '../../worker/index';
 
 const origin = 'https://asari194617.com';
@@ -149,6 +150,16 @@ describe('page negotiation', () => {
       '[記事 \\[参考\\]](https://example.com/article%281%29)',
     );
     expect(body).toContain('宿題と日直を管理するWebサービスを作った');
+  });
+
+  it('shows a renamed Qiita article once in the published Markdown', async () => {
+    const original = publications[2];
+    const article = { ...original, title: '改題後の記事タイトル' };
+    vi.stubGlobal('fetch', async () => Response.json({ items: [article] }));
+    const response = await requestPage('/writing', 'text/markdown');
+    const body = await response.text();
+    expect(body).toContain(`[${article.title}](${original.url})`);
+    expect(body).not.toContain(original.title);
   });
 
   it('passes through static files and analytics requests', async () => {

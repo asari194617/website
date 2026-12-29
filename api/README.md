@@ -4,7 +4,9 @@
 
 Run `go run .` from this directory to serve the API on `127.0.0.1:18082`. Set `LISTEN_ADDR` or `PUBLICATIONS_FILE` to change the listener or snapshot file. Run `go test -race ./...` to exercise fetching, pagination, and snapshot recovery.
 
-Production uses the nginx virtual host and systemd units in `deploy/`. The timer checks GitHub's protected `main` branch every five minutes. After the exact commit passes `Required CI`, it rebuilds under the unprivileged `asari-api-builder` account when the Go build inputs or the installed Go toolchain change. The deployer rolls back the executable if its health check fails. See [the deployment runbook](deploy/README.md) for build records and host configuration updates.
+After `Required CI` passes on the protected `main` branch, GitHub Actions builds the Linux amd64 executable with the Go version from `api/go.mod` and publishes it with a build manifest in the `api-<commit>` GitHub Release.
+
+Production uses the nginx virtual host and systemd units in `deploy/`. Every five minutes the timer checks the latest commit on `main`. The deployer confirms that commit passed `Required CI` and verifies the release tag, asset checksums, and build manifest. It installs a new executable when the Go build inputs or toolchain version change and rolls back if startup or the health check fails. See [the deployment runbook](deploy/README.md) for build records and host configuration updates.
 
 ## Publication freshness
 

@@ -85,6 +85,42 @@ it('keeps the home archive visible during navigation and after a refresh error',
   );
 });
 
+it('defers a Writing refresh that removes the focused article until focus leaves the list', async () => {
+  const refresh = delayResponse();
+  const replacement = {
+    ...article,
+    title: '更新後の記事',
+    url: 'https://qiita.com/asari194617/items/replacement',
+  };
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ items: [article] }))
+      .mockReturnValueOnce(refresh.promise),
+  );
+  const user = userEvent.setup();
+
+  renderSite('/');
+  await screen.findByText(article.title);
+  await user.click(screen.getByRole('link', { name: '記事・登壇一覧' }));
+  await user.tab();
+  const original = screen.getByRole('link', { name: /新着の検証用記事/ });
+  expect(original).toHaveFocus();
+
+  await act(async () => {
+    refresh.resolve(Response.json({ items: [replacement] }));
+  });
+  expect(original).toHaveFocus();
+  expect(original).toHaveAttribute('href', article.url);
+  expect(screen.queryByText(replacement.title)).not.toBeInTheDocument();
+
+  await user.tab({ shift: true });
+  expect(screen.getByRole('link', { name: 'Writing' })).toHaveFocus();
+  expect(screen.getByText(replacement.title)).toBeVisible();
+  expect(original).not.toBeInTheDocument();
+});
+
 it('keeps the featured links when the first request times out', async () => {
   vi.useFakeTimers();
   try {
