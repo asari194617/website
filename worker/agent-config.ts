@@ -1,8 +1,9 @@
 export const siteOrigin = 'https://asari194617.com';
 export const agentVersion = '1.0.0';
 export const mcpName = 'com.asari194617/website';
-const retiredAuthPaths = [
+const unavailableAuthPaths = [
   '/auth.md',
+  '/.well-known/openid-configuration',
   '/.well-known/oauth-protected-resource',
   '/.well-known/oauth-authorization-server',
   '/api/v1/agent-registration',
@@ -14,7 +15,7 @@ const retiredAuthPaths = [
 export const notFoundPaths = [
   '/.well-known',
   '/.well-known/',
-  ...retiredAuthPaths.flatMap((path) => [path, `${path}/`]),
+  ...unavailableAuthPaths.flatMap((path) => [path, `${path}/`]),
 ];
 
 export const paths = {
