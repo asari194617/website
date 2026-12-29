@@ -59,7 +59,7 @@ test('serves crawler and agent discovery files as static assets', async ({
 test('publishes the API catalog, OAuth metadata, and agent cards with the site build', async ({
   request,
 }) => {
-  const [catalog, openapi, issuer, resource, card, skillIndex] =
+  const [catalog, openapi, issuer, resource, card, skillIndex, poppy] =
     await Promise.all([
       request.get('/.well-known/api-catalog'),
       request.get('/openapi.json'),
@@ -67,6 +67,7 @@ test('publishes the API catalog, OAuth metadata, and agent cards with the site b
       request.get('/.well-known/oauth-protected-resource'),
       request.get('/.well-known/agent-card.json'),
       request.get('/.well-known/agent-skills/index.json'),
+      request.get('/.well-known/poppy.json'),
     ]);
   for (const response of [
     catalog,
@@ -75,6 +76,7 @@ test('publishes the API catalog, OAuth metadata, and agent cards with the site b
     resource,
     card,
     skillIndex,
+    poppy,
   ]) {
     await expect(response).toBeOK();
   }
@@ -89,9 +91,20 @@ test('publishes the API catalog, OAuth metadata, and agent cards with the site b
   expect((await openapi.json()).paths['/v1/publications'].servers).toEqual([
     { url: 'https://api.asari194617.com' },
   ]);
+  const authorizationServer = await issuer.json();
   expect(await resource.json()).toMatchObject({
     resource: 'https://asari194617.com',
-    authorization_servers: [(await issuer.json()).issuer],
+    authorization_servers: [authorizationServer.issuer],
+  });
+  expect(authorizationServer).toMatchObject({
+    protected_resources: ['https://asari194617.com'],
+    revocation_endpoint: 'https://asari194617.com/oauth2/revoke',
+  });
+  expect(await poppy.json()).toEqual({
+    protocol_version: '1.0',
+    organization: { name: 'asari', domain: 'asari194617.com' },
+    auth: { disabled: true },
+    web: {},
   });
   expect((await card.json()).supportedInterfaces[0].url).toBe(
     'https://asari194617.com/a2a',

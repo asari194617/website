@@ -54,7 +54,9 @@ const assets = {
   [paths.issuerMetadata]: {
     issuer: siteOrigin,
     token_endpoint: tokenAudience,
-    grant_types_supported: [jwtBearerGrant],
+    revocation_endpoint: href(paths.revoke),
+    protected_resources: [siteOrigin],
+    grant_types_supported: [jwtBearerGrant, 'refresh_token'],
     token_endpoint_auth_methods_supported: ['none'],
     scopes_supported: [scope],
     agent_auth: {
@@ -64,6 +66,12 @@ const assets = {
       identity_types_supported: ['anonymous'],
       anonymous: { credential_types_supported: ['access_token'] },
     },
+  },
+  [paths.poppy]: {
+    protocol_version: '1.0',
+    organization: { name: 'asari', domain: new URL(siteOrigin).hostname },
+    auth: { disabled: true },
+    web: {},
   },
   [paths.mcpCard]: {
     $schema:

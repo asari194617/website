@@ -16,3 +16,9 @@ Streamable HTTP に対応するクライアントから
 [Agent Card](/.well-known/agent-card.json) の JSON-RPC エンドポイントに
 `A2A-Version: 1.0` を付けて `SendMessage` を呼び出します。
 `ROLE_USER` のテキストを検索し、結果を `ROLE_AGENT` のメッセージで返します。
+
+## ブラウザーからの利用
+
+WebMCP 対応ブラウザーでは、サイト上の読み取り専用ツール `search_site` で検索できます。
+[Poppy マニフェスト](/.well-known/poppy.json)は公開ページの閲覧を案内します。
+DNS-AID の `_index._agents.asari194617.com` は [AI カタログ](/.well-known/ai-catalog.json) の発見に使えます。

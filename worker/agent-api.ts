@@ -5,6 +5,7 @@ import {
   exchangeIdentity,
   readPages,
   registerAgent,
+  revokeToken,
   type AgentBindings,
 } from './agent-auth';
 import {
@@ -162,6 +163,8 @@ export async function handleAgentRoute(
       return registerAgent(request, env, true);
     case paths.token:
       return exchangeIdentity(request, env);
+    case paths.revoke:
+      return revokeToken(request, env);
     case paths.pages:
       return readPages(request, env);
     case paths.api:
