@@ -14,7 +14,9 @@ test('serves crawler and agent discovery files as static assets', async ({
   await expect(robots).toBeOK();
   expect(robots.headers()['content-type']).toMatch(/^text\/plain\b/);
   const robotsText = await robots.text();
-  expect(robotsText).toMatch(/^User-agent: \*\s*$/m);
+  expect(robotsText).toContain(
+    'User-agent: *\nContent-Signal: ai-train=no, search=yes, ai-input=no\n',
+  );
   expect(robotsText).toMatch(
     /^Sitemap: https:\/\/asari194617\.com\/sitemap\.xml$/m,
   );
