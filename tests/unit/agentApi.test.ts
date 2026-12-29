@@ -15,6 +15,12 @@ function call(path: string, init?: RequestInit) {
   return worker.fetch(new Request(new URL(path, siteOrigin), init), env);
 }
 
+async function firstSearchResult(q: string) {
+  const response = await call(paths.search + '?' + new URLSearchParams({ q }));
+  expect(response.status).toBe(200);
+  return (await response.text()).split('\n## ')[1];
+}
+
 function post(body: unknown, headers?: HeadersInit) {
   const requestHeaders = new Headers(headers);
   requestHeaders.set('Content-Type', 'application/json');
@@ -92,6 +98,45 @@ describe('public agent interfaces', () => {
     expect(await result.text()).toMatch(
       /^# Search results[\s\S]*https:\/\/asari194617\.com\/projects\/taskly/,
     );
+  });
+
+  it.each([
+    ['プロフィール', 'Web Engineer'],
+    ['経歴', '長岡工業高等専門学校'],
+    ['asari の経歴は', '長岡工業高等専門学校'],
+    ['Experience', '長岡工業高等専門学校'],
+    ['受賞歴', 'さくらインターネット賞'],
+  ])('finds the About section for %s', async (q, text) => {
+    const first = await firstSearchResult(q);
+    expect(first).toContain(`Source: ${siteOrigin}/about`);
+    expect(first).toContain(text);
+  });
+
+  it.each(['asari が公開した登壇資料を一覧で見る', '登壇資料一覧'])(
+    'finds the talk archive for %s even when the home page only shows articles',
+    async (q) => {
+      const items = [1, 2, 3].map((id) => ({
+        title: `記事${id}`,
+        kind: '記事',
+        source: 'Qiita',
+        date: '2026-12-25',
+        url: `https://qiita.com/asari194617/items/${id}`,
+      }));
+      vi.mocked(fetch).mockResolvedValueOnce(Response.json({ items }));
+      const first = await firstSearchResult(q);
+      expect(first).toContain(`Source: ${siteOrigin}/writing`);
+      expect(first).toContain('https://speakerdeck.com/asari194617/');
+    },
+  );
+
+  it('keeps the Slidev project first when searching by its title', async () => {
+    const first = await firstSearchResult('登壇資料のSlidevテーマ');
+    expect(first).toContain(`Source: ${siteOrigin}/projects/slidev-theme`);
+  });
+
+  it('keeps the empty result for unrelated queries', async () => {
+    const response = await call(paths.search + '?q=nonexistentword');
+    expect(await response.text()).toContain('No matching sections.');
   });
 
   it('requires an id and a user message for A2A searches in OpenAPI and the Worker', async () => {

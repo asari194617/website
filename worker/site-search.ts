@@ -1,4 +1,5 @@
 import { projects } from '../src/content/projects';
+import { profile } from '../src/content/site';
 import { siteOrigin } from './agent-config';
 import { loadPublications, markdownPage } from './markdown';
 
@@ -42,6 +43,16 @@ const stopWords = new Set([
   'を',
 ]);
 
+// Index Japanese navigation and catalog labels alongside the displayed headings.
+function sectionAliases(url: string, label: string) {
+  if (url === `${siteOrigin}/writing`) return ['記事', '登壇', '資料'];
+  if (url === `${siteOrigin}/about`) {
+    if (label === profile.name) return ['プロフィール'];
+    if (label === 'Experience') return ['経歴'];
+  }
+  return [];
+}
+
 export async function searchSite(query: string) {
   const phrase = query.normalize('NFKC').toLowerCase().trim();
   const terms = [
@@ -60,14 +71,14 @@ export async function searchSite(query: string) {
         const text = lines.join('\n').trim();
         if (!text) return [];
         const label = heading.replace(/^#{1,3} /, '');
+        const aliases = sectionAliases(url, label);
         const titleText = `${title} ${label}`.normalize('NFKC').toLowerCase();
         const bodyText = text.normalize('NFKC').toLowerCase();
-        const score = terms.reduce(
-          (sum, term) =>
-            sum +
-            (titleText.includes(term) ? 3 : Number(bodyText.includes(term))),
-          0,
-        );
+        const score = terms.reduce((sum, term) => {
+          if (aliases.includes(term)) return sum + 4;
+          if (titleText.includes(term)) return sum + 3;
+          return sum + Number(bodyText.includes(term));
+        }, 0);
         return score ? [{ label, text, url, score }] : [];
       }),
     )
