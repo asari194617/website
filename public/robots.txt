@@ -1,2 +1,4 @@
 User-agent: *
 Disallow:
+
+Sitemap: https://asari194617.com/sitemap.xml
