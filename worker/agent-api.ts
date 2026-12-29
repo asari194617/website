@@ -2,13 +2,6 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { z } from 'zod';
 import {
-  exchangeIdentity,
-  readPages,
-  registerAgent,
-  revokeToken,
-  type AgentBindings,
-} from './agent-auth';
-import {
   agentVersion,
   maxQueryLength,
   mcpName,
@@ -21,7 +14,7 @@ import {
   readJSON,
   requestLimit,
 } from './agent-http';
-import { searchSite } from './site-search';
+import { searchSite, sitePages } from './site-search';
 
 const querySchema = z.string().trim().min(1).max(maxQueryLength);
 const a2aRequestSchema = z.object({
@@ -145,11 +138,7 @@ async function search(request: Request, url: URL) {
   });
 }
 
-export async function handleAgentRoute(
-  request: Request,
-  env: AgentBindings,
-  url: URL,
-) {
+export async function handleAgentRoute(request: Request, url: URL) {
   switch (url.pathname) {
     case paths.mcp:
       return mcp(request);
@@ -157,16 +146,9 @@ export async function handleAgentRoute(
       return a2a(request);
     case paths.search:
       return search(request, url);
-    case paths.register:
-      return registerAgent(request, env, false);
-    case paths.identity:
-      return registerAgent(request, env, true);
-    case paths.token:
-      return exchangeIdentity(request, env);
-    case paths.revoke:
-      return revokeToken(request, env);
     case paths.pages:
-      return readPages(request, env);
+      if (request.method !== 'GET') return methodNotAllowed('GET');
+      return agentJSON({ pages: await sitePages() });
     case paths.api:
       if (request.method === 'HEAD') {
         return new Response(null, {
@@ -177,7 +159,6 @@ export async function handleAgentRoute(
       return agentJSON({
         documentation: new URL(paths.docs, siteOrigin).href,
         openapi: new URL(paths.openapi, siteOrigin).href,
-        registration: new URL(paths.auth, siteOrigin).href,
       });
     default:
       return agentJSON({ error: 'not_found' }, 404);

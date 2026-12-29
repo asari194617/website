@@ -49,7 +49,7 @@
         "operationId": "getWebsiteApiLinks",
         "responses": {
           "200": {
-            "description": "URLs for the documentation, OpenAPI, and registration",
+            "description": "URLs for the documentation and OpenAPI",
             "content": {
               "application/json": { "schema": { "type": "object" } }
             }
@@ -60,7 +60,6 @@
     "/api/v1/pages": {
       "get": {
         "operationId": "getWebsitePages",
-        "security": [{ "pagesToken": [] }],
         "responses": {
           "200": {
             "description": "Site pages in Markdown with their titles and canonical URLs",
@@ -86,139 +85,7 @@
                 }
               }
             }
-          },
-          "401": { "description": "A valid pages:read token is required" },
-          "503": { "description": "Page archive temporarily unavailable" }
-        }
-      }
-    },
-    "/agent/identity": {
-      "post": {
-        "operationId": "registerAnonymousAgent",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["type"],
-                "properties": { "type": { "const": "anonymous" } }
-              }
-            }
           }
-        },
-        "responses": {
-          "200": {
-            "description": "A short-lived identity assertion and the pages:read scope",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "required": [
-                    "registration_id",
-                    "registration_type",
-                    "identity_assertion",
-                    "assertion_expires",
-                    "pre_claim_scopes"
-                  ],
-                  "properties": {
-                    "registration_id": { "type": "string" },
-                    "registration_type": { "const": "anonymous" },
-                    "identity_assertion": { "type": "string" },
-                    "assertion_expires": {
-                      "type": "string",
-                      "format": "date-time"
-                    },
-                    "pre_claim_scopes": {
-                      "type": "array",
-                      "items": { "const": "pages:read" }
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request or unsupported registration method"
-          },
-          "503": { "description": "Registration temporarily unavailable" }
-        }
-      }
-    },
-    "/oauth2/token": {
-      "post": {
-        "operationId": "exchangeIdentityAssertion",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "required": ["grant_type", "assertion"],
-                "properties": {
-                  "grant_type": {
-                    "const": "urn:ietf:params:oauth:grant-type:jwt-bearer"
-                  },
-                  "assertion": { "type": "string" },
-                  "scope": { "const": "pages:read" }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": { "$ref": "#/components/responses/PagesToken" },
-          "400": { "description": "Invalid grant, assertion, or scope" },
-          "503": { "description": "Token exchange temporarily unavailable" }
-        }
-      }
-    },
-    "/oauth2/revoke": {
-      "post": {
-        "operationId": "revokeRefreshToken",
-        "description": "The anonymous website flow issues no refresh tokens. Access tokens expire on their own.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "type": "object",
-                "required": ["token"],
-                "properties": {
-                  "token": { "type": "string" },
-                  "token_type_hint": { "type": "string" }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": { "description": "No refresh token remains active" },
-          "400": { "description": "Missing token or unsupported token type" }
-        }
-      }
-    },
-    "/api/v1/agent-registration": {
-      "post": {
-        "operationId": "registerForPageAccess",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": ["method"],
-                "properties": { "method": { "const": "anonymous" } }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": { "$ref": "#/components/responses/PagesToken" },
-          "400": {
-            "description": "Invalid request or unsupported registration method"
-          },
-          "503": { "description": "Registration temporarily unavailable" }
         }
       }
     },
@@ -274,13 +141,6 @@
     }
   },
   "components": {
-    "securitySchemes": {
-      "pagesToken": {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "JWT"
-      }
-    },
     "schemas": {
       "Publication": {
         "type": "object",
@@ -314,23 +174,6 @@
       }
     },
     "responses": {
-      "PagesToken": {
-        "description": "15-minute read-only Bearer credential",
-        "content": {
-          "application/json": {
-            "schema": {
-              "type": "object",
-              "required": ["access_token", "token_type", "expires_in", "scope"],
-              "properties": {
-                "access_token": { "type": "string" },
-                "token_type": { "const": "Bearer" },
-                "expires_in": { "const": 900 },
-                "scope": { "const": "pages:read" }
-              }
-            }
-          }
-        }
-      },
       "JsonRpc": {
         "description": "A JSON-RPC reply",
         "content": { "application/json": { "schema": { "type": "object" } } }

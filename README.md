@@ -75,7 +75,7 @@ GitHub の `main` を本番ブランチとして Worker `asari-website` に接�
 
 [API カタログ](https://asari194617.com/.well-known/api-catalog)には、記事・登壇 API、サイト API、MCP、A2A を掲載します。[エージェント向け文書](https://asari194617.com/agents.md)で検索と各接続先を確認できます。
 
-ページ取得用の匿名認証では、32 バイトの乱数をパディングなしの base64url にした値を Cloudflare Worker のシークレット `AGENT_DOCS_TOKEN_KEY` に設定します。このシークレットは公開ページの読み取り用トークンの署名に使います。
+公開ページの Markdown は `GET /api/v1/pages` から JSON で取得できます。
 
 ## Web Analytics
 
