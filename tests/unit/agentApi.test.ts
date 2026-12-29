@@ -5,7 +5,7 @@ import { mcpName, paths, siteOrigin } from '../../worker/agent-config';
 import worker from '../../worker/index';
 
 const env = {
-  ASSETS: { fetch: vi.fn() },
+  ASSETS: { fetch: async () => new Response(null, { status: 404 }) },
   WEB_ANALYTICS_SITE_TOKEN: 'test',
 };
 
@@ -36,22 +36,22 @@ afterEach(() => {
 
 describe('public agent interfaces', () => {
   it.each(['/.well-known', '/.well-known/'])(
-    'returns a plain 404 for %s without falling back to the SPA',
+    'returns an asset 404 for %s during browser navigation',
     async (path) => {
-      const response = await call(path);
+      const headers = { Accept: 'text/html' };
+      const response = await call(path, { headers });
       expect(response.status).toBe(404);
-      expect(response.headers.get('Content-Type')).toBe(
-        'text/plain; charset=utf-8',
-      );
-      const head = await call(path, { method: 'HEAD' });
+      expect(await response.text()).toBe('');
+      const head = await call(path, { headers, method: 'HEAD' });
       expect(head.status).toBe(404);
       expect(await head.text()).toBe('');
-      expect(env.ASSETS.fetch).not.toHaveBeenCalled();
     },
   );
 
   it.each([
     '/auth.md',
+    '/.well-known/nonexistent.json',
+    '/api/v1/nonexistent',
     '/.well-known/openid-configuration',
     '/.well-known/oauth-authorization-server',
     '/.well-known/oauth-protected-resource',
