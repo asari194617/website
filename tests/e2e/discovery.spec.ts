@@ -11,7 +11,9 @@ test('serves crawler and agent discovery files as static assets', async ({
 
   await expect(robots).toBeOK();
   expect(robots.headers()['content-type']).toMatch(/^text\/plain\b/);
-  expect(await robots.text()).toMatch(/^User-agent: \*\s*$/m);
+  expect(await robots.text()).toContain(
+    'User-agent: *\nContent-Signal: ai-train=no, search=yes, ai-input=no\n',
+  );
 
   await expect(llms).toBeOK();
   expect(llms.headers()['content-type']).toMatch(/^text\/plain\b/);
