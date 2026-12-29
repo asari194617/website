@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 import { projects } from '../../src/content/projects';
 
@@ -40,7 +41,17 @@ test('serves crawler and agent discovery files as static assets', async ({
 
   await expect(llms).toBeOK();
   expect(llms.headers()['content-type']).toMatch(/^text\/plain\b/);
-  expect(await llms.text()).toMatch(/^# asari\s*$/m);
+  // Vite preview does not apply Cloudflare's _headers rules.
+  const headers = await readFile('dist-e2e/_headers', 'utf8');
+  expect(headers).toMatch(
+    /^\/llms\.txt\r?\n +Content-Type: text\/plain; charset=utf-8$/m,
+  );
+  const llmsText = await llms.text();
+  expect(llmsText).toMatch(/^# asari\s*$/m);
+  expect(llmsText).toContain('Web エンジニア');
+  expect(
+    llmsText.split('\n').filter((line) => line.includes('受賞歴')),
+  ).toEqual([expect.stringContaining('(https://asari194617.com/about)')]);
 
   await expect(catalog).toBeOK();
   expect((await catalog.json()).entries).toEqual(
