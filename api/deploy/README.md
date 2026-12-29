@@ -16,6 +16,8 @@ For an immediate run, use `sudo systemctl start asari-website-api-deploy.service
 
 If a candidate fails its startup or health check, subsequent timer runs skip that combination of Go version and build inputs. The deployer verifies the previous executable after rollback. After resolving the cause, run `sudo /opt/asari-website-api/deploy --retry-failed` to retry the candidate on `main`. The same lock and CI check apply to manual and timer runs.
 
+Before replacing the executable, the deployer saves the new manifest as `/var/lib/asari-website-api-deploy/release.pending`. Renaming this file to `release.json` commits the deployment. If an interrupted run leaves the pending file in place, the next run restores `api.previous`, restarts the service, and checks its health before contacting GitHub. An interrupted first installation has no previous executable, so recovery stops the service and removes the unconfirmed candidate.
+
 When the first verified artifact matches the deployed API's build inputs and Go version, the deployer replaces the executable on disk while the running process continues to serve. Later configuration-only revisions reuse the installed artifact and refresh the host configuration report.
 
 ## Apply host configuration
