@@ -39,6 +39,7 @@ describe('portfolio routes', () => {
       }),
     ).toBeVisible();
     expect(screen.getByRole('main')).toHaveFocus();
+    expect(window.scrollTo).toHaveBeenCalledWith(0, 0);
     expect(
       screen.getByRole('link', { name: 'Taskly の GitHub' }),
     ).toHaveAttribute('href', 'https://github.com/asari194617/taskly');

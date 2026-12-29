@@ -5,9 +5,9 @@
 ## サイト
 
 - [ホーム](https://asari194617.com/): 主な開発実績と最近の記事・登壇。
-- [プロフィール](https://asari194617.com/about): 経歴と参加した技術イベント。
+- [プロフィール](https://asari194617.com/about): 経歴、受賞歴、参加した技術イベント。
 - [プロジェクト](https://asari194617.com/projects): 開発したサービスとツールの事例。
-- [記事・登壇](https://asari194617.com/writing): Qiita の記事、Speaker Deck の登壇資料、受賞歴。
+- [記事・登壇](https://asari194617.com/writing): Qiita の記事と Speaker Deck の登壇資料。
 
 ## Optional
 

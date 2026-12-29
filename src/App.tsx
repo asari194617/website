@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { matchPath, Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation, useMatch } from 'react-router-dom';
 import { SiteShell } from './components/SiteShell';
 import {
   PublicationsContext,
@@ -15,12 +15,9 @@ const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
 
 export function App() {
   const location = useLocation();
-  const loadsPublications =
-    matchPath('/', location.pathname) ||
-    matchPath('/writing', location.pathname);
-  const publications = usePublicationRequest(
-    loadsPublications ? location : null,
-  );
+  const home = useMatch('/');
+  const writing = useMatch('/writing');
+  const publications = usePublicationRequest(home || writing ? location : null);
 
   return (
     <PublicationsContext.Provider value={publications}>

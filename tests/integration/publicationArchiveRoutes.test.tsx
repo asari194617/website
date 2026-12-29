@@ -28,27 +28,32 @@ function renderSite(path: string) {
   );
 }
 
-it('shows the featured links and a loading notice until the first response arrives', async () => {
-  const response = delayResponse();
-  vi.stubGlobal('fetch', vi.fn().mockReturnValue(response.promise));
+it.each(['/writing', '/%77riting'])(
+  'loads the archive alongside the featured links at %s',
+  async (path) => {
+    const response = delayResponse();
+    vi.stubGlobal('fetch', vi.fn().mockReturnValue(response.promise));
 
-  renderSite('/writing');
-  expect(screen.getByRole('status')).toHaveTextContent(
-    '記事・登壇の一覧を読み込んでいます。',
-  );
-  expect(
-    screen.getByRole('link', {
-      name: /宿題と日直を管理するWebサービスを作った/,
-    }),
-  ).toBeVisible();
+    renderSite(path);
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '記事・登壇の一覧を読み込んでいます。',
+    );
+    expect(
+      screen.getByRole('link', {
+        name: /宿題と日直を管理するWebサービスを作った/,
+      }),
+    ).toBeVisible();
 
-  await act(async () => {
-    response.resolve(Response.json({ items: [article] }));
-  });
+    await act(async () => {
+      response.resolve(Response.json({ items: [article] }));
+    });
 
-  expect(screen.getByRole('link', { name: /新着の検証用記事/ })).toBeVisible();
-  expect(screen.getByRole('status')).toBeEmptyDOMElement();
-});
+    expect(
+      screen.getByRole('link', { name: /新着の検証用記事/ }),
+    ).toBeVisible();
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+  },
+);
 
 it('keeps the home archive visible during navigation and after a refresh error', async () => {
   const refresh = delayResponse();
