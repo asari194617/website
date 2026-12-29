@@ -30,6 +30,7 @@ func TestArchiveAndFeedsAreMergedAndCached(t *testing.T) {
 			return
 		}
 		entry := atomEntry("Feed title", testInstant, "https://qiita.com/asari194617/items/1?utm_source=rss", "updated")
+		entry += atomEntry("Article 2", testInstant, "https://qiita.com/asari194617/items/2?", "published")
 		if _, err := fmt.Fprintf(w, `<feed xmlns="http://www.w3.org/2005/Atom">%s</feed>`, entry); err != nil {
 			t.Error(err)
 		}

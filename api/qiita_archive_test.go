@@ -21,6 +21,56 @@ func (transport qiitaArchiveTransport) RoundTrip(request *http.Request) (*http.R
 	return response.Result(), nil
 }
 
+func TestSameDayPublicationsKeepNewestFirstAfterRestart(t *testing.T) {
+	const feed = `<feed xmlns="http://www.w3.org/2005/Atom">%s</feed>`
+	client := &http.Client{Transport: qiitaArchiveTransport(func(w http.ResponseWriter, r *http.Request) {
+		var body string
+		switch r.URL.Path {
+		case "/qiita":
+			body = fmt.Sprintf(feed, "")
+		case "/archive":
+			body = `[
+				{"title":"News18","created_at":"2026-12-28T18:00:00+09:00","url":"https://qiita.com/asari194617/items/18"},
+				{"title":"News15","created_at":"2026-12-28T15:00:00+09:00","url":"https://qiita.com/asari194617/items/15"},
+				{"title":"News12","created_at":"2026-12-28T12:00:00+09:00","url":"https://qiita.com/asari194617/items/12"},
+				{"title":"News09","created_at":"2026-12-28T09:00:00+09:00","url":"https://qiita.com/asari194617/items/09"}
+			]`
+		case "/speaker":
+			// Same instant as News12, with the URL breaking the tie.
+			body = fmt.Sprintf(feed, atomEntry("Talk12", "2026-12-28T03:00:00Z", "https://speakerdeck.com/asari194617/talk", "published"))
+		default:
+			t.Fatalf("unexpected request: %s", r.URL)
+		}
+		if _, err := fmt.Fprint(w, body); err != nil {
+			t.Fatal(err)
+		}
+	})}
+	api := &service{
+		path:    filepath.Join(t.TempDir(), "publications.json"),
+		sources: sources{client, "http://test.example/qiita", "http://test.example/archive", "http://test.example/speaker"},
+	}
+	if err := api.refresh(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	restarted := &service{path: api.path}
+	if err := restarted.load(); err != nil {
+		t.Fatal(err)
+	}
+	saved := restarted.current.Load()
+	if !bytes.Equal(api.current.Load().body, saved.body) {
+		t.Fatal("restart changed the publications response")
+	}
+	want := []string{"News18", "News15", "News12", "Talk12", "News09"}
+	if len(saved.Items) != len(want) {
+		t.Fatalf("got %d publications, want %d", len(saved.Items), len(want))
+	}
+	for i, item := range saved.Items {
+		if item.Title != want[i] || item.Date != "2026-12-28" {
+			t.Errorf("item %d = %s on %s, want %s on 2026-12-28", i, item.Title, item.Date, want[i])
+		}
+	}
+}
+
 func TestArchivePageConsistency(t *testing.T) {
 	const articleURL = "https://qiita.com/asari194617/items/"
 	const feed = `<feed xmlns="http://www.w3.org/2005/Atom">%s</feed>`

@@ -28,6 +28,9 @@ type publication struct {
 	Kind   string `json:"kind"`
 	Date   string `json:"date"`
 	URL    string `json:"url"`
+
+	// Only needed during refresh. Snapshots preserve the sorted order.
+	publishedAt time.Time
 }
 
 type sources struct {
@@ -71,8 +74,12 @@ func newPublication(title, source, kind, date, rawURL, host, pathPrefix string) 
 	if err != nil || title == "" {
 		return publication{}, errors.New("publication title or date is missing or invalid")
 	}
-	link.RawQuery, link.Fragment = "", ""
-	return publication{title, source, kind, instant.In(japan).Format(time.DateOnly), link.String()}, nil
+	link.RawQuery, link.ForceQuery, link.Fragment = "", false, ""
+	return publication{
+		Title: title, Source: source, Kind: kind,
+		Date: instant.In(japan).Format(time.DateOnly), URL: link.String(),
+		publishedAt: instant,
+	}, nil
 }
 
 type atomFeed struct {
