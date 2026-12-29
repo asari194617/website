@@ -72,7 +72,7 @@ export async function registerSiteSearch() {
   const options = { signal: lifetime.signal };
   const execute = async (input: SearchInput, context?: RegistrationOptions) => {
     const query = typeof input?.query === 'string' ? input.query.trim() : '';
-    if (!query || query.length > maxQueryLength) {
+    if (!query || [...query].length > maxQueryLength) {
       throw new Error(
         `Provide a search query of 1 to ${maxQueryLength} characters.`,
       );
