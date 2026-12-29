@@ -1,11 +1,13 @@
 import { randomBytes } from 'node:crypto';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { decodeJwt, SignJWT } from 'jose';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   jwtBearerGrant,
   mcpName,
   paths,
+  scope,
   siteOrigin,
 } from '../../worker/agent-config';
 import worker from '../../worker/index';
@@ -75,6 +77,7 @@ describe('public agent interfaces', () => {
     expect(response.status).toBe(200);
     expect(response.headers.get('Cache-Control')).toBe('no-store');
     const { access_token } = await response.json();
+    expect(decodeJwt(access_token).aud).toBe(siteOrigin);
     expect((await exchange(access_token)).status).toBe(400);
     const archive = await read(access_token);
     expect(archive.status).toBe(200);
@@ -84,6 +87,27 @@ describe('public agent interfaces', () => {
       ]),
     );
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('accepts existing API-audience tokens and rejects unrelated audiences', async () => {
+    const tokenForAudience = (audience: string) =>
+      new SignJWT({ scope })
+        .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
+        .setIssuer(siteOrigin)
+        .setAudience(audience)
+        .setSubject('test-agent')
+        .setIssuedAt()
+        .setExpirationTime('1m')
+        .setJti('test')
+        .sign(Buffer.from(env.AGENT_DOCS_TOKEN_KEY, 'base64url'));
+    const readWithAudience = async (audience: string) =>
+      call(paths.pages, {
+        headers: {
+          Authorization: `Bearer ${await tokenForAudience(audience)}`,
+        },
+      });
+    expect((await readWithAudience(siteOrigin + paths.api)).status).toBe(200);
+    expect((await readWithAudience(siteOrigin + '/other')).status).toBe(401);
   });
 
   it('returns site sections and their links over HTTP and A2A', async () => {

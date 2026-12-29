@@ -4,7 +4,7 @@ import type { Plugin } from 'vite';
 import { publicationsArchiveURL } from '../src/model/publicationsResponse.ts';
 import {
   agentVersion,
-  apiAudience,
+  apiURL,
   jwtBearerGrant,
   mcpName,
   paths,
@@ -38,13 +38,13 @@ const assets = {
         'Publications API',
         publicationsHealth,
       ),
-      catalogEntry(apiAudience, 'Website API'),
+      catalogEntry(apiURL, 'Website API'),
       catalogEntry(href(paths.mcp), 'Website MCP'),
       catalogEntry(href(paths.a2a), 'Website A2A'),
     ],
   },
   [paths.resourceMetadata]: {
-    resource: apiAudience,
+    resource: siteOrigin,
     resource_name: 'asari website API',
     authorization_servers: [siteOrigin],
     scopes_supported: [scope],
