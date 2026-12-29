@@ -1,5 +1,8 @@
 import type { Publication } from '../content/writing';
 
+export const publicationsArchiveURL =
+  'https://api.asari194617.com/v1/publications';
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }

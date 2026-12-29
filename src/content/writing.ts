@@ -36,3 +36,8 @@ export const award: Publication = {
   source: '第2回さくらのAIハッカソン with Kloud',
   kind: '受賞',
 };
+
+export const talksAndAwards = [
+  ...publications.filter(({ kind }) => kind === '登壇'),
+  award,
+];

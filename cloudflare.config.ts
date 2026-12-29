@@ -7,7 +7,16 @@ export default defineConfig({
     entrypoint: './worker/index.ts',
     assets: {
       notFoundHandling: 'single-page-application',
-      runWorkerFirst: ['/_analytics/config'],
+      runWorkerFirst: [
+        '/_analytics/config',
+        '/',
+        '/about',
+        '/about/',
+        '/projects',
+        '/projects/*',
+        '/writing',
+        '/writing/',
+      ],
     },
     env: {
       ASSETS: { type: 'assets' },

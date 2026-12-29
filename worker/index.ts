@@ -1,3 +1,5 @@
+import { markdownPage, requestsMarkdown } from './markdown';
+
 interface Bindings {
   ASSETS: { fetch(request: Request): Promise<Response> };
   WEB_ANALYTICS_SITE_TOKEN: string;
@@ -13,13 +15,40 @@ const excludedCountries = new Set(
 );
 
 export default {
-  fetch(
-    request: CloudflareRequest,
-    env: Bindings,
-  ): Response | Promise<Response> {
+  async fetch(request: CloudflareRequest, env: Bindings): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname !== '/_analytics/config') {
-      return env.ASSETS.fetch(request);
+      if (request.method !== 'GET' && request.method !== 'HEAD') {
+        return env.ASSETS.fetch(request);
+      }
+
+      const renderMarkdown = markdownPage(url.pathname);
+      if (!renderMarkdown) return env.ASSETS.fetch(request);
+
+      if (requestsMarkdown(request.headers.get('Accept'))) {
+        return new Response(
+          request.method === 'HEAD' ? null : await renderMarkdown(),
+          {
+            headers: {
+              'Content-Type': 'text/markdown; charset=utf-8',
+              'Cache-Control': 'no-store',
+              'X-Content-Type-Options': 'nosniff',
+              Vary: 'Accept',
+            },
+          },
+        );
+      }
+
+      const asset = await env.ASSETS.fetch(request);
+      const response = new Response(asset.body, asset);
+      const vary = response.headers
+        .get('Vary')
+        ?.toLowerCase()
+        .split(/\s*,\s*/);
+      if (!vary?.includes('accept') && !vary?.includes('*')) {
+        response.headers.append('Vary', 'Accept');
+      }
+      return response;
     }
 
     const headers = { 'Cache-Control': 'private, no-store' };

@@ -2,7 +2,26 @@ export const profile = {
   name: 'asari',
   role: 'Web Engineer',
   location: 'Tokyo, Japan',
+  bio: 'バックエンド、SRE、Kubernetes、Developer Experience、AIエージェントに関心があります。 趣味はアニメと技術カンファレンスへの参加。好きな作品は『【推しの子】』です。',
 };
+
+export const technologies = [
+  {
+    name: 'Go',
+    description:
+      'Tasklyと企業ガイダンス支援のAPI、Tasklyの認証サービスを開発しています。Audacity ToolsではCLIとMCPサーバーにも使っています。',
+  },
+  {
+    name: 'TypeScript / React',
+    description:
+      'Webの画面を作るときに使っています。TasklyはAstro、企業ガイダンス支援はNext.js、このサイトはViteで構築しています。',
+  },
+  {
+    name: 'MySQL・Docker Compose・GitHub Actions',
+    description:
+      'TasklyなどのサービスではMySQLでデータを管理しています。Docker Composeで実行環境を構成し、GitHub Actionsでテストや配備を自動化しています。',
+  },
+];
 
 export const socialLinks = [
   { label: 'GitHub', url: 'https://github.com/asari194617' },

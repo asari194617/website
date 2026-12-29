@@ -1,13 +1,8 @@
 import { PublicationList } from '../components/PublicationList';
 import { PageIntro, PageTitle } from '../components/Sections';
-import { events, experience, profile } from '../content/site';
-import { award, publications } from '../content/writing';
+import { events, experience, profile, technologies } from '../content/site';
+import { talksAndAwards } from '../content/writing';
 import { formatDate } from '../model/content';
-
-const talksAndAwards = [
-  ...publications.filter(({ kind }) => kind === '登壇'),
-  award,
-];
 
 export default function About() {
   return (
@@ -17,36 +12,17 @@ export default function About() {
       <section className="reading-section" aria-labelledby="profile-heading">
         <h2 id="profile-heading">{profile.name}</h2>
         <p>{profile.role}</p>
-        <p>
-          バックエンド、SRE、Kubernetes、Developer
-          Experience、AIエージェントに関心があります。
-          趣味はアニメと技術カンファレンスへの参加。好きな作品は『【推しの子】』です。
-        </p>
+        <p>{profile.bio}</p>
       </section>
       <section className="reading-section" aria-labelledby="tools-heading">
         <h2 id="tools-heading">よく使う技術</h2>
         <dl className="technology-list">
-          <div>
-            <dt>Go</dt>
-            <dd>
-              Tasklyと企業ガイダンス支援のAPI、Tasklyの認証サービスを開発しています。Audacity
-              ToolsではCLIとMCPサーバーにも使っています。
-            </dd>
-          </div>
-          <div>
-            <dt>TypeScript / React</dt>
-            <dd>
-              Webの画面を作るときに使っています。TasklyはAstro、企業ガイダンス支援はNext.js、このサイトはViteで構築しています。
-            </dd>
-          </div>
-          <div>
-            <dt>MySQL・Docker Compose・GitHub Actions</dt>
-            <dd>
-              TasklyなどのサービスではMySQLでデータを管理しています。Docker
-              Composeで実行環境を構成し、GitHub
-              Actionsでテストや配備を自動化しています。
-            </dd>
-          </div>
+          {technologies.map(({ name, description }) => (
+            <div key={name}>
+              <dt>{name}</dt>
+              <dd>{description}</dd>
+            </div>
+          ))}
         </dl>
       </section>
       <section className="reading-section" aria-labelledby="experience-heading">

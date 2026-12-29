@@ -1,0 +1,132 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { projects } from '../../src/content/projects';
+import worker from '../../worker/index';
+
+const origin = 'https://asari194617.com';
+const site = {
+  ASSETS: {
+    fetch: vi.fn(async (request: Request) => {
+      const { pathname } = new URL(request.url);
+      if (pathname === '/robots.txt') {
+        return new Response('User-agent: *', {
+          headers: { 'Content-Type': 'text/plain' },
+        });
+      }
+
+      return new Response(
+        request.method === 'HEAD' ? null : '<!doctype html>',
+        {
+          headers: { 'Content-Type': 'text/html', Vary: 'Accept-Encoding' },
+        },
+      );
+    }),
+  },
+  WEB_ANALYTICS_SITE_TOKEN: 'test',
+};
+
+function requestPage(path: string, accept?: string, method = 'GET') {
+  const headers = accept === undefined ? undefined : { Accept: accept };
+  return worker.fetch(new Request(origin + path, { headers, method }), site);
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  site.ASSETS.fetch.mockClear();
+});
+
+describe('page negotiation', () => {
+  const pages = [
+    ['/', '# asari'],
+    ['/about/', '# About'],
+    ['/projects', '# Projects'],
+    ['/writing', '# Writing & Talks'],
+    ...projects.map(({ slug, title }) => [`/projects/${slug}`, `# ${title}`]),
+  ];
+
+  it.each(pages)(
+    'serves page-specific Markdown at %s',
+    async (path, heading) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockRejectedValue(new Error('Unavailable')),
+      );
+      const response = await requestPage(
+        path,
+        'TEXT/Markdown; q=0.8, text/html',
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.headers.get('Content-Type')).toBe(
+        'text/markdown; charset=utf-8',
+      );
+      expect(response.headers.get('Vary')).toBe('Accept');
+      const body = await response.text();
+      expect(body.split('\n')[0]).toBe(heading);
+      expect(body).toContain('https://');
+      expect(body).not.toMatch(/<(html|script|style)\b/i);
+      expect(site.ASSETS.fetch).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([undefined, 'text/html', '*/*', 'text/markdown;q=0, */*'])(
+    'serves HTML and preserves Vary for Accept %s',
+    async (accept) => {
+      const response = await requestPage('/about', accept);
+      expect(response.headers.get('Content-Type')).toBe('text/html');
+      expect(response.headers.get('Vary')).toBe('Accept-Encoding, Accept');
+      expect(await response.text()).toBe('<!doctype html>');
+    },
+  );
+
+  it('returns Markdown headers on HEAD without fetching article content', async () => {
+    const archiveFetch = vi.fn();
+    vi.stubGlobal('fetch', archiveFetch);
+
+    const response = await requestPage('/writing', 'text/markdown', 'HEAD');
+
+    expect(response.headers.get('Content-Type')).toBe(
+      'text/markdown; charset=utf-8',
+    );
+    expect(response.headers.get('Vary')).toBe('Accept');
+    expect(await response.text()).toBe('');
+    expect(archiveFetch).not.toHaveBeenCalled();
+  });
+
+  it('includes publications from the live archive and the bundled list', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        Response.json({
+          items: [
+            {
+              title: '記事 [参考]',
+              source: 'Qiita',
+              kind: '記事',
+              date: '2026-12-25',
+              url: 'https://example.com/article(1)',
+            },
+          ],
+        }),
+      ),
+    );
+
+    const response = await requestPage('/writing', 'text/markdown');
+    const body = await response.text();
+
+    expect(body).toContain(
+      '[記事 \\[参考\\]](https://example.com/article%281%29)',
+    );
+    expect(body).toContain('宿題と日直を管理するWebサービスを作った');
+  });
+
+  it('passes through static files and analytics requests', async () => {
+    const robots = await requestPage('/robots.txt', 'text/markdown');
+    expect(robots.headers.get('Content-Type')).toBe('text/plain');
+    expect(robots.headers.get('Vary')).toBeNull();
+    expect(await robots.text()).toBe('User-agent: *');
+
+    const analytics = await requestPage('/_analytics/config', 'text/markdown');
+    expect(analytics.status).toBe(204);
+    expect(analytics.headers.get('Cache-Control')).toBe('private, no-store');
+  });
+});
