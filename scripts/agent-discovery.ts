@@ -5,13 +5,10 @@ import { publicationsArchiveURL } from '../src/model/publicationsResponse.ts';
 import {
   agentVersion,
   apiURL,
-  jwtBearerGrant,
   mcpName,
   paths,
-  scope,
   searchDiscovery,
   siteOrigin,
-  tokenAudience,
 } from '../worker/agent-config.ts';
 
 const href = (path: string) => new URL(path, siteOrigin).href;
@@ -43,34 +40,9 @@ const assets = {
       catalogEntry(href(paths.a2a), 'Website A2A'),
     ],
   },
-  [paths.resourceMetadata]: {
-    resource: siteOrigin,
-    resource_name: 'asari website API',
-    authorization_servers: [siteOrigin],
-    scopes_supported: [scope],
-    bearer_methods_supported: ['header'],
-    resource_documentation: href(paths.docs),
-  },
-  [paths.issuerMetadata]: {
-    issuer: siteOrigin,
-    token_endpoint: tokenAudience,
-    revocation_endpoint: href(paths.revoke),
-    protected_resources: [siteOrigin],
-    grant_types_supported: [jwtBearerGrant, 'refresh_token'],
-    token_endpoint_auth_methods_supported: ['none'],
-    scopes_supported: [scope],
-    agent_auth: {
-      skill: href(paths.auth),
-      identity_endpoint: href(paths.identity),
-      register_uri: href(paths.register),
-      identity_types_supported: ['anonymous'],
-      anonymous: { credential_types_supported: ['access_token'] },
-    },
-  },
   [paths.poppy]: {
     protocol_version: '1.0',
     organization: { name: 'asari', domain: new URL(siteOrigin).hostname },
-    auth: { disabled: true },
     web: {},
   },
   [paths.mcpCard]: {

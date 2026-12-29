@@ -3,7 +3,7 @@
 - [API カタログ](/.well-known/api-catalog)と [OpenAPI](/openapi.json) で公開インターフェースを確認できます。
 - [記事・登壇 API](https://api.asari194617.com/v1/publications) は Qiita の記事と Speaker Deck の登壇資料を JSON で返します。`updatedAt` は最後に取得できた一覧の更新時刻です。
 - [サイト検索](/.well-known/search?q=Taskly)では、プロフィール、開発実績、記事・登壇を検索できます。結果にはページへのリンクと関連する本文が含まれます。
-- `GET /api/v1/pages` はページ全体を JSON で返します。[Auth.md](/auth.md) の手順で発行した `pages:read` トークンを `Authorization: Bearer` ヘッダーに付けてください。
+- `GET /api/v1/pages` は公開ページ全体を JSON で返します。
 
 ## MCP
 

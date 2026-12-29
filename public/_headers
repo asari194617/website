@@ -15,19 +15,10 @@
   Content-Type: application/linkset+json
   Link: </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"
 
-/.well-known/oauth-protected-resource
-  Content-Type: application/json
-
-/.well-known/oauth-authorization-server
-  Content-Type: application/json
-
 /mcp/server-card
   Content-Type: application/mcp-server-card+json
   Access-Control-Allow-Origin: *
   Cache-Control: public, max-age=3600
-
-/auth.md
-  Content-Type: text/markdown; charset=utf-8
 
 /agents.md
   Content-Type: text/markdown; charset=utf-8
