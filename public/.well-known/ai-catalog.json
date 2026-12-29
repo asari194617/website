@@ -11,6 +11,11 @@
         "asari の Qiita 記事を探す",
         "asari が公開した登壇資料を一覧で見る"
       ]
+    },
+    {
+      "identifier": "urn:air:asari194617.com:website:mcp",
+      "type": "application/mcp-server-card+json",
+      "url": "https://asari194617.com/mcp/server-card"
     }
   ]
 }

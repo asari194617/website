@@ -18,8 +18,7 @@ import {
   parsePublications,
   publicationsArchiveURL,
 } from '../src/model/publicationsResponse';
-
-const siteURL = 'https://asari194617.com/';
+import { siteOrigin } from './agent-config';
 
 export function requestsMarkdown(accept: string | null) {
   return (
@@ -46,7 +45,7 @@ function inlineText(value: string) {
 }
 
 function link(label: string, url: string) {
-  const href = new URL(url, siteURL).href
+  const href = new URL(url, siteOrigin).href
     .replaceAll('(', '%28')
     .replaceAll(')', '%29');
   return `[${inlineText(label)}](${href})`;
@@ -70,7 +69,7 @@ function publicationList(items: Publication[]) {
     .join('\n');
 }
 
-async function loadPublications() {
+export async function loadPublications() {
   try {
     const response = await fetch(publicationsArchiveURL, {
       signal: AbortSignal.timeout(2000),
@@ -87,7 +86,7 @@ function document(...blocks: string[]) {
   return `${blocks.join('\n\n')}\n`;
 }
 
-async function home() {
+function home(items: Publication[]) {
   return document(
     `# ${profile.name}`,
     `${profile.role} · ${profile.location}`,
@@ -96,7 +95,7 @@ async function home() {
     projectList(featuredProjects()),
     link('すべてのプロジェクト', '/projects'),
     '## Writing & Talks',
-    publicationList(latestPublications(3, await loadPublications())),
+    publicationList(latestPublications(3, items)),
     link('記事・登壇一覧', '/writing'),
   );
 }
@@ -129,26 +128,27 @@ function about() {
   );
 }
 
-async function writing() {
+function writing(items: Publication[]) {
   return document(
     '# Writing & Talks',
-    publicationList(latestPublications(Infinity, await loadPublications())),
+    publicationList(latestPublications(Infinity, items)),
   );
 }
 
 export function markdownPage(
   pathname: string,
+  loadArchive = loadPublications,
 ): (() => string | Promise<string>) | undefined {
   const path = pathname.replace(/\/$/, '') || '/';
   switch (path) {
     case '/':
-      return home;
+      return async () => home(await loadArchive());
     case '/about':
       return about;
     case '/projects':
       return () => document('# Projects', projectList(projects));
     case '/writing':
-      return writing;
+      return async () => writing(await loadArchive());
   }
 
   const project = findProject(path.match(/^\/projects\/([^/]+)$/)?.[1]);
