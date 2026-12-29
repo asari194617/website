@@ -308,6 +308,28 @@ test('reads the homepage, project index and every case study', async ({
   }
 });
 
+test('restores the project list position on back and opens new details at the top', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto('/projects');
+  const project = page.getByRole('link', { name: 'DCON作品のWeb・AI連携' });
+  await expect(project).toBeVisible();
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    window.scrollTo(0, document.documentElement.scrollHeight);
+  });
+  const position = await page.evaluate(() => window.scrollY);
+  expect(position).toBeGreaterThan(0);
+  await project.click();
+  await expect(page).toHaveTitle('DCON作品のWeb・AI連携 | asari');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.goBack();
+  await expect(page).toHaveTitle('Projects | asari');
+  await expect(project).toBeInViewport({ ratio: 1 });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(position);
+});
+
 // Keep full document loads in separate tests so afterEach records each document.
 test('opens a project from a direct URL', async ({ page }) => {
   await page.goto('/projects/eventapo');

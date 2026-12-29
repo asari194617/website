@@ -1,5 +1,11 @@
 import { Suspense, useEffect, useRef } from 'react';
-import { Link, matchPath, Outlet, useLocation } from 'react-router-dom';
+import {
+  Link,
+  Outlet,
+  useLocation,
+  useMatch,
+  useNavigationType,
+} from 'react-router-dom';
 import { siGithub, siQiita, siSpeakerdeck, siX } from 'simple-icons';
 import avatar64 from '../assets/avatars/asari-avatar-64.webp?no-inline';
 import avatar96 from '../assets/avatars/asari-avatar-96.webp?no-inline';
@@ -18,9 +24,16 @@ const socialLogos = {
   'Speaker Deck': siSpeakerdeck,
 };
 
-export function SiteHeader() {
-  const { pathname } = useLocation();
+function NavigationLink({ to, label }: (typeof navigation)[number]) {
+  const current = useMatch(to);
+  return (
+    <Link to={to} aria-current={current ? 'page' : undefined}>
+      {label}
+    </Link>
+  );
+}
 
+export function SiteHeader() {
   return (
     <header className="site-header">
       <div className="container header-inner">
@@ -37,14 +50,8 @@ export function SiteHeader() {
           {profile.name}
         </Link>
         <nav className="site-nav" aria-label="メイン">
-          {navigation.map(({ to, label }) => (
-            <Link
-              key={to}
-              to={to}
-              aria-current={matchPath(to, pathname) ? 'page' : undefined}
-            >
-              {label}
-            </Link>
+          {navigation.map((item) => (
+            <NavigationLink key={item.to} {...item} />
           ))}
         </nav>
       </div>
@@ -77,15 +84,17 @@ export function SiteFooter() {
 
 export function SiteShell() {
   const { pathname } = useLocation();
+  const navigationType = useNavigationType();
   const previousPath = useRef(pathname);
   const main = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (previousPath.current === pathname) return;
     previousPath.current = pathname;
-    window.scrollTo(0, 0);
+    // Leave history traversal to the browser's scroll restoration.
+    if (navigationType !== 'POP') window.scrollTo(0, 0);
     main.current?.focus({ preventScroll: true });
-  }, [pathname]);
+  }, [pathname, navigationType]);
 
   return (
     <>
