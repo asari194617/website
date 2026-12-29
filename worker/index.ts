@@ -1,11 +1,6 @@
 import { markdownPage, requestsMarkdown } from './markdown';
 import { handleAgentRoute } from './agent-api';
-import {
-  agentRoutes,
-  discoveryLinks,
-  notFoundPaths,
-  searchFrontMatter,
-} from './agent-config';
+import { agentRoutes, discoveryLinks, searchFrontMatter } from './agent-config';
 
 interface Bindings {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -13,6 +8,31 @@ interface Bindings {
 }
 
 type CloudflareRequest = Request & { cf?: { country?: string } };
+
+async function serveAsset(request: Request, env: Bindings, url: URL) {
+  const asset = await env.ASSETS.fetch(request);
+  if (
+    asset.status !== 404 ||
+    !request.headers.get('Accept')?.includes('text/html') ||
+    /^\/\.well-known(?:\/|$)/.test(url.pathname)
+  ) {
+    return asset;
+  }
+
+  const html = await env.ASSETS.fetch(
+    new Request(new URL('/', url), { method: request.method }),
+  );
+  if (!html.ok) return asset;
+
+  // Let the client render its existing NotFound route at the requested URL.
+  const response = new Response(html.body, {
+    status: 404,
+    headers: html.headers,
+  });
+  response.headers.set('Cache-Control', 'no-store');
+  response.headers.delete('ETag');
+  return response;
+}
 
 // Match the existing Web Analytics exclusion for the EEA, UK, and Switzerland.
 const excludedCountries = new Set(
@@ -24,16 +44,6 @@ const excludedCountries = new Set(
 export default {
   async fetch(request: CloudflareRequest, env: Bindings): Promise<Response> {
     const url = new URL(request.url);
-    if (notFoundPaths.includes(url.pathname)) {
-      return new Response(request.method === 'HEAD' ? null : 'Not Found\n', {
-        status: 404,
-        headers: {
-          'Content-Type': 'text/plain; charset=utf-8',
-          'Cache-Control': 'no-store',
-          'X-Content-Type-Options': 'nosniff',
-        },
-      });
-    }
     if (agentRoutes.includes(url.pathname))
       return handleAgentRoute(request, url);
     if (url.pathname !== '/_analytics/config') {
@@ -42,7 +52,7 @@ export default {
       }
 
       const renderMarkdown = markdownPage(url.pathname);
-      if (!renderMarkdown) return env.ASSETS.fetch(request);
+      if (!renderMarkdown) return serveAsset(request, env, url);
 
       if (requestsMarkdown(request.headers.get('Accept'))) {
         return new Response(
@@ -61,7 +71,9 @@ export default {
         );
       }
 
-      const asset = await env.ASSETS.fetch(request);
+      const asset = await env.ASSETS.fetch(
+        new Request(new URL('/', url), request),
+      );
       const response = new Response(asset.body, asset);
       const vary = response.headers
         .get('Vary')

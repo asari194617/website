@@ -1,5 +1,4 @@
 import { bindings, defineConfig } from 'cf/config';
-import { agentRoutes, notFoundPaths } from './worker/agent-config.ts';
 
 export default defineConfig({
   worker: {
@@ -7,19 +6,8 @@ export default defineConfig({
     compatibilityDate: '2026-12-26',
     entrypoint: './worker/index.ts',
     assets: {
-      notFoundHandling: 'single-page-application',
-      runWorkerFirst: [
-        '/_analytics/config',
-        '/',
-        '/about',
-        '/about/',
-        '/projects',
-        '/projects/*',
-        '/writing',
-        '/writing/',
-        ...notFoundPaths,
-        ...agentRoutes,
-      ],
+      notFoundHandling: 'none',
+      runWorkerFirst: ['/'],
     },
     env: {
       ASSETS: { type: 'assets' },

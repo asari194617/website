@@ -1,22 +1,6 @@
 export const siteOrigin = 'https://asari194617.com';
 export const agentVersion = '1.0.0';
 export const mcpName = 'com.asari194617/website';
-const unavailableAuthPaths = [
-  '/auth.md',
-  '/.well-known/openid-configuration',
-  '/.well-known/oauth-protected-resource',
-  '/.well-known/oauth-authorization-server',
-  '/api/v1/agent-registration',
-  '/agent/identity',
-  '/oauth2/token',
-  '/oauth2/revoke',
-];
-
-export const notFoundPaths = [
-  '/.well-known',
-  '/.well-known/',
-  ...unavailableAuthPaths.flatMap((path) => [path, `${path}/`]),
-];
 
 export const paths = {
   catalog: '/.well-known/api-catalog',

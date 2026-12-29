@@ -12,11 +12,16 @@ const site = {
           headers: { 'Content-Type': 'text/plain' },
         });
       }
+      if (pathname !== '/') return new Response(null, { status: 404 });
 
       return new Response(
         request.method === 'HEAD' ? null : '<!doctype html>',
         {
-          headers: { 'Content-Type': 'text/html', Vary: 'Accept-Encoding' },
+          headers: {
+            'Content-Type': 'text/html',
+            Vary: 'Accept-Encoding',
+            ETag: '"site-shell"',
+          },
         },
       );
     }),
@@ -38,9 +43,11 @@ describe('page negotiation', () => {
   const pages = [
     ['/', '# asari'],
     ['/about/', '# About'],
+    ['/%61BOUT//', '# About'],
     ['/projects', '# Projects'],
     ['/writing', '# Writing & Talks'],
     ...projects.map(({ slug, title }) => [`/projects/${slug}`, `# ${title}`]),
+    ['/PROJECTS/t%61skly', '# 課題・日直管理サービス'],
   ];
 
   it.each(pages)(
@@ -74,12 +81,34 @@ describe('page negotiation', () => {
     'serves HTML and preserves Vary for Accept %s',
     async (accept) => {
       const response = await requestPage('/about', accept);
+      expect(response.status).toBe(200);
       expect(response.headers.get('Content-Type')).toBe('text/html');
       expect(response.headers.get('Vary')).toBe('Accept-Encoding, Accept');
       expect(response.headers.get('Link')).toContain('rel="api-catalog"');
       expect(await response.text()).toBe('<!doctype html>');
     },
   );
+
+  it.each(['/blog/about-this-site', '/projects/nonexistent', '/404.html'])(
+    'serves the site error view with HTTP 404 at %s',
+    async (path) => {
+      const response = await requestPage(path, 'text/html');
+      expect(response.status).toBe(404);
+      expect(response.headers.get('Content-Type')).toBe('text/html');
+      expect(response.headers.get('Cache-Control')).toBe('no-store');
+      expect(response.headers.get('ETag')).toBeNull();
+      expect(await response.text()).toBe('<!doctype html>');
+      const head = await requestPage(path, 'text/html', 'HEAD');
+      expect(head.status).toBe(404);
+      expect(await head.text()).toBe('');
+    },
+  );
+
+  it('returns an asset 404 for a missing script', async () => {
+    const response = await requestPage('/assets/nonexistent.js', '*/*');
+    expect(response.status).toBe(404);
+    expect(site.ASSETS.fetch).toHaveBeenCalledTimes(1);
+  });
 
   it('returns Markdown headers on HEAD without fetching article content', async () => {
     const archiveFetch = vi.fn();

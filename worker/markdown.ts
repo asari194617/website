@@ -139,8 +139,13 @@ export function markdownPage(
   pathname: string,
   loadArchive = loadPublications,
 ): (() => string | Promise<string>) | undefined {
-  const path = pathname.replace(/\/$/, '') || '/';
-  switch (path) {
+  let path: string;
+  try {
+    path = decodeURI(pathname).replace(/\/+$/, '') || '/';
+  } catch {
+    return;
+  }
+  switch (path.toLowerCase()) {
     case '/':
       return async () => home(await loadArchive());
     case '/about':
@@ -151,7 +156,7 @@ export function markdownPage(
       return async () => writing(await loadArchive());
   }
 
-  const project = findProject(path.match(/^\/projects\/([^/]+)$/)?.[1]);
+  const project = findProject(path.match(/^\/projects\/([^/]+)$/i)?.[1]);
   if (project) {
     return () =>
       document(
