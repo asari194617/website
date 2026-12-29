@@ -1,0 +1,315 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "asari website and publications",
+    "version": "1.0.0",
+    "description": "Read public profile, project, and publication information."
+  },
+  "servers": [{ "url": "https://asari194617.com" }],
+  "paths": {
+    "/v1/publications": {
+      "servers": [{ "url": "https://api.asari194617.com" }],
+      "get": {
+        "operationId": "listPublications",
+        "responses": {
+          "200": {
+            "description": "Most recent available snapshot of articles and talks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["items", "updatedAt"],
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": { "$ref": "#/components/schemas/Publication" }
+                    },
+                    "updatedAt": { "type": "string", "format": "date-time" }
+                  }
+                }
+              }
+            }
+          },
+          "503": { "description": "No publications snapshot is available" }
+        }
+      }
+    },
+    "/healthz": {
+      "servers": [{ "url": "https://api.asari194617.com" }],
+      "get": {
+        "operationId": "checkPublicationsHealth",
+        "responses": {
+          "204": { "description": "A publications snapshot is available" },
+          "503": { "description": "No publications snapshot is available" }
+        }
+      }
+    },
+    "/api/v1": {
+      "get": {
+        "operationId": "getWebsiteApiLinks",
+        "responses": {
+          "200": {
+            "description": "URLs for the documentation, OpenAPI, and registration",
+            "content": {
+              "application/json": { "schema": { "type": "object" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pages": {
+      "get": {
+        "operationId": "getWebsitePages",
+        "security": [{ "pagesToken": [] }],
+        "responses": {
+          "200": {
+            "description": "Site pages in Markdown with their titles and canonical URLs",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": ["pages"],
+                  "properties": {
+                    "pages": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "required": ["url", "title", "markdown"],
+                        "properties": {
+                          "url": { "type": "string", "format": "uri" },
+                          "title": { "type": "string" },
+                          "markdown": { "type": "string" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": { "description": "A valid pages:read token is required" },
+          "503": { "description": "Page archive temporarily unavailable" }
+        }
+      }
+    },
+    "/agent/identity": {
+      "post": {
+        "operationId": "registerAnonymousAgent",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["type"],
+                "properties": { "type": { "const": "anonymous" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A short-lived identity assertion and the pages:read scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "registration_id",
+                    "registration_type",
+                    "identity_assertion",
+                    "assertion_expires",
+                    "pre_claim_scopes"
+                  ],
+                  "properties": {
+                    "registration_id": { "type": "string" },
+                    "registration_type": { "const": "anonymous" },
+                    "identity_assertion": { "type": "string" },
+                    "assertion_expires": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "pre_claim_scopes": {
+                      "type": "array",
+                      "items": { "const": "pages:read" }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request or unsupported registration method"
+          },
+          "503": { "description": "Registration temporarily unavailable" }
+        }
+      }
+    },
+    "/oauth2/token": {
+      "post": {
+        "operationId": "exchangeIdentityAssertion",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": ["grant_type", "assertion"],
+                "properties": {
+                  "grant_type": {
+                    "const": "urn:ietf:params:oauth:grant-type:jwt-bearer"
+                  },
+                  "assertion": { "type": "string" },
+                  "scope": { "const": "pages:read" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/PagesToken" },
+          "400": { "description": "Invalid grant, assertion, or scope" },
+          "503": { "description": "Token exchange temporarily unavailable" }
+        }
+      }
+    },
+    "/api/v1/agent-registration": {
+      "post": {
+        "operationId": "registerForPageAccess",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["method"],
+                "properties": { "method": { "const": "anonymous" } }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/PagesToken" },
+          "400": {
+            "description": "Invalid request or unsupported registration method"
+          },
+          "503": { "description": "Registration temporarily unavailable" }
+        }
+      }
+    },
+    "/.well-known/search": {
+      "get": {
+        "operationId": "searchWebsite",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": { "type": "string", "minLength": 1, "maxLength": 240 }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching site sections with source links",
+            "content": { "text/markdown": { "schema": { "type": "string" } } }
+          },
+          "400": { "description": "Missing or invalid query" }
+        }
+      }
+    },
+    "/mcp": {
+      "post": {
+        "operationId": "callMcp",
+        "description": "Streamable HTTP MCP. Include application/json and text/event-stream in Accept.",
+        "requestBody": { "$ref": "#/components/requestBodies/JsonRpc" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/JsonRpc" },
+          "202": { "description": "Notification accepted" }
+        }
+      }
+    },
+    "/a2a": {
+      "post": {
+        "operationId": "sendA2aMessage",
+        "description": "Synchronous SendMessage over JSON-RPC. Use a ROLE_USER text message to search the website.",
+        "parameters": [
+          {
+            "name": "A2A-Version",
+            "in": "header",
+            "required": true,
+            "schema": { "const": "1.0" }
+          }
+        ],
+        "requestBody": { "$ref": "#/components/requestBodies/JsonRpc" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/JsonRpc" },
+          "400": { "description": "Invalid JSON" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "pagesToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    },
+    "schemas": {
+      "Publication": {
+        "type": "object",
+        "required": ["title", "source", "kind", "date", "url"],
+        "properties": {
+          "title": { "type": "string" },
+          "source": { "type": "string" },
+          "kind": { "enum": ["記事", "登壇"] },
+          "date": { "type": "string", "format": "date" },
+          "url": { "type": "string", "format": "uri" }
+        }
+      }
+    },
+    "requestBodies": {
+      "JsonRpc": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["jsonrpc", "method"],
+              "properties": {
+                "jsonrpc": { "const": "2.0" },
+                "id": { "type": ["string", "number"] },
+                "method": { "type": "string" },
+                "params": { "type": "object" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "responses": {
+      "PagesToken": {
+        "description": "15-minute read-only Bearer credential",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "required": ["access_token", "token_type", "expires_in", "scope"],
+              "properties": {
+                "access_token": { "type": "string" },
+                "token_type": { "const": "Bearer" },
+                "expires_in": { "const": 900 },
+                "scope": { "const": "pages:read" }
+              }
+            }
+          }
+        }
+      },
+      "JsonRpc": {
+        "description": "A JSON-RPC reply",
+        "content": { "application/json": { "schema": { "type": "object" } } }
+      }
+    }
+  }
+}

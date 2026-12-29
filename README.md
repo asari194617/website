@@ -71,6 +71,12 @@ GitHub の `main` を本番ブランチとして Worker `asari-website` に接�
 
 配信用と E2E のビルドには Preact の React 互換ランタイムを使用します。初回表示に必要な CSS は HTML に埋め込み、生成した `_headers` の CSP は埋め込んだ CSS のハッシュだけを追加で許可します。CSS が参照するフォントは引き続きハッシュ付きアセットとして配信します。
 
+## エージェント向けインターフェース
+
+[API カタログ](https://asari194617.com/.well-known/api-catalog)には、記事・登壇 API、サイト API、MCP、A2A を掲載します。[エージェント向け文書](https://asari194617.com/agents.md)で検索と各接続先を確認できます。
+
+ページ取得用の匿名認証では、32 バイトの乱数をパディングなしの base64url にした値を Cloudflare Worker のシークレット `AGENT_DOCS_TOKEN_KEY` に設定します。このシークレットは公開ページの読み取り用トークンの署名に使います。
+
 ## Web Analytics
 
 本番ホストでは初回描画の後に `/_analytics/config` を取得し、対象地域のアクセスにだけ Cloudflare の公式タグを読み込みます。EEA・英国・スイスからのアクセスと、Cloudflare で国を判定できないアクセスにはタグの設定を返しません。自動挿入時と同じプロキシ用のタグ設定を使い、同一オリジンの `/cdn-cgi/rum` から既存の Web Analytics サイトに送信します。

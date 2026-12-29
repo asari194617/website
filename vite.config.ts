@@ -3,6 +3,7 @@ import { cloudflare } from '@cloudflare/vite-plugin';
 import react from '@vitejs/plugin-react';
 import { createInstrumenter } from 'istanbul-lib-instrument';
 import { defineConfig, type Plugin } from 'vite';
+import { agentDiscovery } from './scripts/agent-discovery.ts';
 import { inlineSiteCss } from './scripts/inline-site-css.ts';
 import { sitemap } from './scripts/sitemap.ts';
 import { webAnalyticsAsset } from './scripts/web-analytics-asset.ts';
@@ -44,6 +45,7 @@ export default defineConfig(({ command, isPreview, mode }) => {
       react(),
       e2e ? browserCoverage() : cloudflare(),
       inlineSiteCss(),
+      agentDiscovery(),
       sitemap(),
       webAnalyticsAsset(),
     ],

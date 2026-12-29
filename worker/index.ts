@@ -1,6 +1,9 @@
 import { markdownPage, requestsMarkdown } from './markdown';
+import { handleAgentRoute } from './agent-api';
+import type { AgentBindings } from './agent-auth';
+import { agentRoutes, discoveryLinks, searchFrontMatter } from './agent-config';
 
-interface Bindings {
+interface Bindings extends AgentBindings {
   ASSETS: { fetch(request: Request): Promise<Response> };
   WEB_ANALYTICS_SITE_TOKEN: string;
 }
@@ -17,6 +20,8 @@ const excludedCountries = new Set(
 export default {
   async fetch(request: CloudflareRequest, env: Bindings): Promise<Response> {
     const url = new URL(request.url);
+    if (agentRoutes.includes(url.pathname))
+      return handleAgentRoute(request, env, url);
     if (url.pathname !== '/_analytics/config') {
       if (request.method !== 'GET' && request.method !== 'HEAD') {
         return env.ASSETS.fetch(request);
@@ -27,12 +32,15 @@ export default {
 
       if (requestsMarkdown(request.headers.get('Accept'))) {
         return new Response(
-          request.method === 'HEAD' ? null : await renderMarkdown(),
+          request.method === 'HEAD'
+            ? null
+            : searchFrontMatter + (await renderMarkdown()),
           {
             headers: {
               'Content-Type': 'text/markdown; charset=utf-8',
               'Cache-Control': 'no-store',
               'X-Content-Type-Options': 'nosniff',
+              Link: discoveryLinks,
               Vary: 'Accept',
             },
           },
@@ -48,6 +56,7 @@ export default {
       if (!vary?.includes('accept') && !vary?.includes('*')) {
         response.headers.append('Vary', 'Accept');
       }
+      response.headers.append('Link', discoveryLinks);
       return response;
     }
 

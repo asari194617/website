@@ -61,7 +61,9 @@ describe('page negotiation', () => {
       );
       expect(response.headers.get('Vary')).toBe('Accept');
       const body = await response.text();
-      expect(body.split('\n')[0]).toBe(heading);
+      expect(body).toMatch(/^---\nagent:\n/);
+      expect(body.split('\n')).toContain(heading);
+      expect(response.headers.get('Link')).toContain('rel="api-catalog"');
       expect(body).toContain('https://');
       expect(body).not.toMatch(/<(html|script|style)\b/i);
       expect(site.ASSETS.fetch).not.toHaveBeenCalled();
@@ -74,6 +76,7 @@ describe('page negotiation', () => {
       const response = await requestPage('/about', accept);
       expect(response.headers.get('Content-Type')).toBe('text/html');
       expect(response.headers.get('Vary')).toBe('Accept-Encoding, Accept');
+      expect(response.headers.get('Link')).toContain('rel="api-catalog"');
       expect(await response.text()).toBe('<!doctype html>');
     },
   );

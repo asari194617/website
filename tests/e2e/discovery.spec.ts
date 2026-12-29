@@ -43,7 +43,59 @@ test('serves crawler and agent discovery files as static assets', async ({
   expect(await llms.text()).toMatch(/^# asari\s*$/m);
 
   await expect(catalog).toBeOK();
-  expect(await catalog.json()).toMatchObject({
-    entries: [{ url: 'https://api.asari194617.com/v1/publications' }],
-  });
+  expect((await catalog.json()).entries).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        url: 'https://api.asari194617.com/v1/publications',
+      }),
+      expect.objectContaining({
+        type: 'application/mcp-server-card+json',
+        url: 'https://asari194617.com/mcp/server-card',
+      }),
+    ]),
+  );
+});
+
+test('publishes the API catalog, OAuth metadata, and agent cards with the site build', async ({
+  request,
+}) => {
+  const [catalog, openapi, issuer, resource, card, skillIndex] =
+    await Promise.all([
+      request.get('/.well-known/api-catalog'),
+      request.get('/openapi.json'),
+      request.get('/.well-known/oauth-authorization-server'),
+      request.get('/.well-known/oauth-protected-resource'),
+      request.get('/.well-known/agent-card.json'),
+      request.get('/.well-known/agent-skills/index.json'),
+    ]);
+  for (const response of [
+    catalog,
+    openapi,
+    issuer,
+    resource,
+    card,
+    skillIndex,
+  ]) {
+    await expect(response).toBeOK();
+  }
+  expect((await catalog.json()).linkset).toEqual(
+    expect.arrayContaining([
+      expect.objectContaining({
+        anchor: 'https://api.asari194617.com/v1/publications',
+        status: [{ href: 'https://api.asari194617.com/healthz' }],
+      }),
+    ]),
+  );
+  expect((await openapi.json()).paths['/v1/publications'].servers).toEqual([
+    { url: 'https://api.asari194617.com' },
+  ]);
+  expect((await resource.json()).authorization_servers).toEqual([
+    (await issuer.json()).issuer,
+  ]);
+  expect((await card.json()).supportedInterfaces[0].url).toBe(
+    'https://asari194617.com/a2a',
+  );
+  expect((await skillIndex.json()).skills[0].digest).toMatch(
+    /^sha256:[a-f0-9]{64}$/,
+  );
 });
