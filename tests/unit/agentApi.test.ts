@@ -44,6 +44,21 @@ afterEach(() => {
 });
 
 describe('public agent interfaces', () => {
+  it.each(['/.well-known', '/.well-known/'])(
+    'returns a plain 404 for %s without falling back to the SPA',
+    async (path) => {
+      const response = await call(path);
+      expect(response.status).toBe(404);
+      expect(response.headers.get('Content-Type')).toBe(
+        'text/plain; charset=utf-8',
+      );
+      const head = await call(path, { method: 'HEAD' });
+      expect(head.status).toBe(404);
+      expect(await head.text()).toBe('');
+      expect(env.ASSETS.fetch).not.toHaveBeenCalled();
+    },
+  );
+
   it('exchanges an anonymous assertion for a scoped page token', async () => {
     const unauthenticated = await call(paths.pages);
     expect(unauthenticated.status).toBe(401);
