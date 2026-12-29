@@ -1,6 +1,7 @@
 export const siteOrigin = 'https://asari194617.com';
 export const agentVersion = '1.0.0';
 export const mcpName = 'com.asari194617/website';
+export const wellKnownDirectoryPaths = ['/.well-known', '/.well-known/'];
 export const paths = {
   catalog: '/.well-known/api-catalog',
   openapi: '/openapi.json',

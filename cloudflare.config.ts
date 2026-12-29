@@ -1,5 +1,5 @@
 import { bindings, defineConfig } from 'cf/config';
-import { agentRoutes } from './worker/agent-config.ts';
+import { agentRoutes, wellKnownDirectoryPaths } from './worker/agent-config.ts';
 
 export default defineConfig({
   worker: {
@@ -17,6 +17,7 @@ export default defineConfig({
         '/projects/*',
         '/writing',
         '/writing/',
+        ...wellKnownDirectoryPaths,
         ...agentRoutes,
       ],
     },

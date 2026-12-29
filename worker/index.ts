@@ -1,7 +1,12 @@
 import { markdownPage, requestsMarkdown } from './markdown';
 import { handleAgentRoute } from './agent-api';
 import type { AgentBindings } from './agent-auth';
-import { agentRoutes, discoveryLinks, searchFrontMatter } from './agent-config';
+import {
+  agentRoutes,
+  discoveryLinks,
+  searchFrontMatter,
+  wellKnownDirectoryPaths,
+} from './agent-config';
 
 interface Bindings extends AgentBindings {
   ASSETS: { fetch(request: Request): Promise<Response> };
@@ -20,6 +25,16 @@ const excludedCountries = new Set(
 export default {
   async fetch(request: CloudflareRequest, env: Bindings): Promise<Response> {
     const url = new URL(request.url);
+    if (wellKnownDirectoryPaths.includes(url.pathname)) {
+      return new Response(request.method === 'HEAD' ? null : 'Not Found\n', {
+        status: 404,
+        headers: {
+          'Content-Type': 'text/plain; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    }
     if (agentRoutes.includes(url.pathname))
       return handleAgentRoute(request, env, url);
     if (url.pathname !== '/_analytics/config') {
