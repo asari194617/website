@@ -1,5 +1,4 @@
 import { ArrowRight, MapPin } from 'lucide-react';
-import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import avatar96 from '../assets/avatars/asari-avatar-96.webp?no-inline';
 import avatar160 from '../assets/avatars/asari-avatar-160.webp?no-inline';
@@ -13,9 +12,6 @@ import { usePublications } from '../model/usePublications';
 
 export function Home() {
   const { items } = usePublications();
-  const [itemsWhileFocused, setItemsWhileFocused] = useState<
-    typeof items | null
-  >(null);
 
   return (
     <div className="container home">
@@ -59,18 +55,7 @@ export function Home() {
           title="Writing & Talks"
           link={{ to: '/writing', label: '記事・登壇一覧' }}
         />
-        <div
-          onFocus={() => setItemsWhileFocused((snapshot) => snapshot ?? items)}
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) {
-              setItemsWhileFocused(null);
-            }
-          }}
-        >
-          <PublicationList
-            items={latestPublications(3, itemsWhileFocused ?? items)}
-          />
-        </div>
+        <PublicationList items={latestPublications(3, items)} />
       </section>
     </div>
   );

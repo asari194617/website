@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { publications, type Publication } from '../../src/content/writing';
 import {
   featuredProjects,
   findProject,
@@ -30,6 +31,28 @@ describe('portfolio content', () => {
     ]);
     expect(latestPublications(Infinity).at(-1)?.source).toBe('Qiita');
     expect(latestPublications(0)).toEqual([]);
+  });
+
+  it('keeps the archive order within a day when limiting the home list', () => {
+    const articles: Publication[] = ['18', '15', '12', '09'].map((hour) => ({
+      title: `News${hour}`,
+      source: 'Qiita',
+      kind: '記事',
+      date: '2026-12-28',
+      url: `https://qiita.com/asari194617/items/${hour}`,
+    }));
+    expect(latestPublications(3, articles)).toEqual(articles.slice(0, 3));
+  });
+
+  it('uses the current article title and preserves curated talk details', () => {
+    const talk = publications[0];
+    const renamed = { ...publications[2], title: '改題後の記事タイトル' };
+    const uploaded = { ...talk, source: 'Speaker Deck', date: '2026-09-01' };
+    expect(latestPublications(Infinity, [renamed, uploaded])).toEqual([
+      talk,
+      publications[1],
+      renamed,
+    ]);
   });
 
   it('formats calendar dates in Japanese without a timezone shift', () => {

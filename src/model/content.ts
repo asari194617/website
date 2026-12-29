@@ -23,9 +23,13 @@ export function latestPublications(
   limit: number,
   imported: Publication[] = [],
 ) {
-  const byKey = new Map(
-    [...imported, ...publications].map((item) => [publicationKey(item), item]),
-  );
+  const byKey = new Map(imported.map((item) => [publicationKey(item), item]));
+  for (const item of publications) {
+    const key = publicationKey(item);
+    // Articles follow the archive, but talk dates and event names are curated.
+    if (item.kind === '登壇' || !byKey.has(key)) byKey.set(key, item);
+  }
+  // Stable sorting keeps the archive's publication-time order within a day.
   return [...byKey.values()]
     .sort((first, second) => second.date.localeCompare(first.date))
     .slice(0, limit);
