@@ -1,6 +1,8 @@
+import { readFile } from 'node:fs/promises';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { z } from 'zod';
 import { mcpName, paths, siteOrigin } from '../../worker/agent-config';
 import worker from '../../worker/index';
 
@@ -21,6 +23,14 @@ function post(body: unknown, headers?: HeadersInit) {
     headers: requestHeaders,
     body: JSON.stringify(body),
   };
+}
+
+async function requestSchema(path: string) {
+  const spec = JSON.parse(await readFile('public/openapi.json', 'utf8'));
+  const ref = spec.paths[path].post.requestBody.$ref;
+  const key = ref.replace('#/components/requestBodies/', '');
+  const body = spec.components.requestBodies[key];
+  return z.fromJSONSchema(body.content['application/json'].schema);
 }
 
 beforeEach(() => {
@@ -76,31 +86,47 @@ describe('public agent interfaces', () => {
     expect((await call(paths.pages, { method: 'POST' })).status).toBe(405);
   });
 
-  it('returns site sections and their links over HTTP and A2A', async () => {
+  it('returns site sections and their links over HTTP', async () => {
     const result = await call(paths.search + '?q=Taskly');
     expect(result.status).toBe(200);
     expect(await result.text()).toMatch(
       /^# Search results[\s\S]*https:\/\/asari194617\.com\/projects\/taskly/,
     );
-    const response = await call(
-      paths.a2a,
-      post(
-        {
-          jsonrpc: '2.0',
-          id: 1,
-          method: 'SendMessage',
-          params: {
-            message: {
-              messageId: 'test',
-              role: 'ROLE_USER',
-              parts: [{ text: 'Taskly' }],
-            },
-          },
-        },
-        { 'A2A-Version': '1.0' },
-      ),
-    );
+  });
+
+  it('requires an id and a user message for A2A searches in OpenAPI and the Worker', async () => {
+    const a2a = await requestSchema(paths.a2a);
+    const headers = { 'A2A-Version': '1.0' };
+    const message = {
+      messageId: 'test',
+      role: 'ROLE_USER',
+      parts: [{ text: 'Taskly' }],
+    };
+    const request = {
+      jsonrpc: '2.0',
+      method: 'SendMessage',
+      params: { message },
+    };
+    expect(a2a.safeParse(request).success).toBe(false);
+    const missingId = await call(paths.a2a, post(request, headers));
+    expect(await missingId.json()).toMatchObject({ error: { code: -32600 } });
+
+    const valid = { ...request, id: 1 };
+    expect(a2a.safeParse(valid).success).toBe(true);
+    for (const params of [
+      {},
+      { message: { ...message, role: 'ROLE_AGENT' } },
+      { message: { ...message, parts: [] } },
+    ]) {
+      const invalid = { ...valid, params };
+      expect(a2a.safeParse(invalid).success).toBe(false);
+      const result = await call(paths.a2a, post(invalid, headers));
+      expect(await result.json()).toMatchObject({ error: { code: -32602 } });
+    }
+
+    const response = await call(paths.a2a, post(valid, headers));
     expect(await response.json()).toMatchObject({
+      id: 1,
       result: {
         message: {
           role: 'ROLE_AGENT',
@@ -108,6 +134,20 @@ describe('public agent interfaces', () => {
         },
       },
     });
+  });
+
+  it('allows MCP notifications without an id in OpenAPI and the Worker', async () => {
+    const mcp = await requestSchema(paths.mcp);
+    const notification = {
+      jsonrpc: '2.0',
+      method: 'notifications/initialized',
+    };
+    expect(mcp.safeParse(notification).success).toBe(true);
+    const accepted = await call(
+      paths.mcp,
+      post(notification, { Accept: 'application/json, text/event-stream' }),
+    );
+    expect(accepted.status).toBe(202);
   });
 
   it('allows a Streamable HTTP client to search the site', async () => {
