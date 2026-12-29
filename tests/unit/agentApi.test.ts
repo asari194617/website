@@ -52,13 +52,14 @@ describe('public agent interfaces', () => {
 
   it.each([
     '/auth.md',
+    '/.well-known/openid-configuration',
     '/.well-known/oauth-authorization-server',
     '/.well-known/oauth-protected-resource',
     '/agent/identity',
     '/api/v1/agent-registration',
     '/oauth2/token',
     '/oauth2/revoke',
-  ])('returns 404 for the retired route %s', async (path) => {
+  ])('returns 404 for the unavailable auth route %s', async (path) => {
     expect((await call(path)).status).toBe(404);
     expect((await call(path + '/', { method: 'POST' })).status).toBe(404);
   });
