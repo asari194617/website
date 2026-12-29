@@ -89,9 +89,10 @@ test('publishes the API catalog, OAuth metadata, and agent cards with the site b
   expect((await openapi.json()).paths['/v1/publications'].servers).toEqual([
     { url: 'https://api.asari194617.com' },
   ]);
-  expect((await resource.json()).authorization_servers).toEqual([
-    (await issuer.json()).issuer,
-  ]);
+  expect(await resource.json()).toMatchObject({
+    resource: 'https://asari194617.com',
+    authorization_servers: [(await issuer.json()).issuer],
+  });
   expect((await card.json()).supportedInterfaces[0].url).toBe(
     'https://asari194617.com/a2a',
   );

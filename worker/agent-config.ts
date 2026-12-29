@@ -57,5 +57,5 @@ export const tokenLifetime = 900;
 export const assertionLifetime = 120;
 export const maxQueryLength = 240;
 export const jwtBearerGrant = 'urn:ietf:params:oauth:grant-type:jwt-bearer';
-export const apiAudience = new URL(paths.api, siteOrigin).href;
+export const apiURL = new URL(paths.api, siteOrigin).href;
 export const tokenAudience = new URL(paths.token, siteOrigin).href;

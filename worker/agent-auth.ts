@@ -1,7 +1,7 @@
 import { base64url, jwtVerify, SignJWT } from 'jose';
 import { z } from 'zod';
 import {
-  apiAudience,
+  apiURL,
   assertionLifetime,
   jwtBearerGrant,
   paths,
@@ -48,7 +48,7 @@ function signToken(
 
 async function accessToken(key: Uint8Array, subject: string) {
   const expires = Math.floor(Date.now() / 1000) + tokenLifetime;
-  const token = await signToken(key, 'JWT', apiAudience, subject, expires);
+  const token = await signToken(key, 'JWT', siteOrigin, subject, expires);
   return agentJSON({
     access_token: token,
     token_type: 'Bearer',
@@ -149,7 +149,8 @@ export async function readPages(request: Request, env: AgentBindings) {
       const { payload } = await jwtVerify(token, key, {
         algorithms: ['HS256'],
         issuer: siteOrigin,
-        audience: apiAudience,
+        // Tokens issued before the resource identifier changed expire normally.
+        audience: [siteOrigin, apiURL],
         typ: 'JWT',
         requiredClaims: ['iat', 'exp', 'sub', 'jti'],
         maxTokenAge: tokenLifetime,
