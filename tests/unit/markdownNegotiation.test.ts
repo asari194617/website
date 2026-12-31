@@ -13,7 +13,9 @@ const site = {
           headers: { 'Content-Type': 'text/plain' },
         });
       }
-      if (pathname !== '/') return new Response(null, { status: 404 });
+      if (pathname !== '/' && pathname !== '/about') {
+        return new Response(null, { status: 404 });
+      }
 
       return new Response(
         request.method === 'HEAD' ? null : '<!doctype html>',
@@ -21,7 +23,7 @@ const site = {
           headers: {
             'Content-Type': 'text/html',
             Vary: 'Accept-Encoding',
-            ETag: '"site-shell"',
+            ETag: '"about-page"',
           },
         },
       );
@@ -37,6 +39,7 @@ function requestPage(path: string, accept?: string, method = 'GET') {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
   site.ASSETS.fetch.mockClear();
 });
 
@@ -81,16 +84,29 @@ describe('page negotiation', () => {
   it.each([undefined, 'text/html', '*/*', 'text/markdown;q=0, */*'])(
     'serves HTML and preserves Vary for Accept %s',
     async (accept) => {
+      vi.stubEnv('DEV', false);
       const response = await requestPage('/about', accept);
       expect(response.status).toBe(200);
       expect(response.headers.get('Content-Type')).toBe('text/html');
       expect(response.headers.get('Vary')).toBe('Accept-Encoding, Accept');
       expect(response.headers.get('Link')).toContain('rel="api-catalog"');
       expect(await response.text()).toBe('<!doctype html>');
+      const [assetRequest] = site.ASSETS.fetch.mock.calls[0];
+      expect(new URL(assetRequest.url).pathname).toBe('/about');
     },
   );
 
-  it.each(['/blog/about-this-site', '/projects/nonexistent', '/404.html'])(
+  it('serves the index HTML for a development page request', async () => {
+    vi.stubEnv('DEV', true);
+
+    const response = await requestPage('/about', 'text/html');
+
+    expect(response.status).toBe(200);
+    const [assetRequest] = site.ASSETS.fetch.mock.calls[0];
+    expect(new URL(assetRequest.url).pathname).toBe('/');
+  });
+
+  it.each(['/blog/about-this-site', '/projects/nonexistent', '/not-found'])(
     'passes through the asset 404 for browser requests to %s',
     async (path) => {
       for (const method of ['GET', 'HEAD']) {

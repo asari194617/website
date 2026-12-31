@@ -1,0 +1,37 @@
+:root {
+  color-scheme: light dark;
+  color: light-dark(#162033, #eaf2fd);
+  background: light-dark(#fff, #111a27);
+  font-family: system-ui, sans-serif;
+  line-height: 1.75;
+}
+
+body {
+  margin: 0;
+}
+
+main {
+  max-inline-size: 44rem;
+  margin-inline: auto;
+  padding: clamp(3rem, 12vw, 8rem) 1.25rem;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 5vw, 3rem);
+  line-height: 1.25;
+}
+
+p {
+  margin: 1rem 0;
+}
+
+a {
+  color: light-dark(#1155cc, #a6caff);
+  text-underline-offset: 0.2em;
+}
+
+a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}

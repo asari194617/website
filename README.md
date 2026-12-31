@@ -67,7 +67,7 @@ GitHub の `main` を本番ブランチとして Worker `asari-website` に接�
 | Deploy command    | `npm run deploy`       |
 | Build variable    | `NODE_VERSION=26.15.1` |
 
-`cloudflare.config.ts` が独自ドメインと SPA のアセットルーティングを定義します。GitHub では `main` への変更を PR 経由に制限し、`Required CI` の成功を要求します。
+`cloudflare.config.ts` が独自ドメインと静的 404 の設定を定義します。Vite のビルドは公開ページのパスごとにエントリー HTML を出力し、公開ページでの HTML・Markdown の出し分けと API のパスを Worker に割り当てます。存在しない URL には Static Assets が `public/404.html` を HTTP 404 で返し、`/404` と `/404.html` への直接アクセスは `public/_redirects` で `/not-found` に 302 で転送します。GitHub では `main` への変更を PR 経由に制限し、`Required CI` の成功を要求します。
 
 配信用と E2E のビルドには Preact の React 互換ランタイムを使用します。初回表示に必要な CSS は HTML に埋め込み、生成した `_headers` の CSP は埋め込んだ CSS のハッシュだけを追加で許可します。CSS が参照するフォントは引き続きハッシュ付きアセットとして配信します。
 

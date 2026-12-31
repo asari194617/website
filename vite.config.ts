@@ -5,8 +5,18 @@ import { createInstrumenter } from 'istanbul-lib-instrument';
 import { defineConfig, type Plugin } from 'vite';
 import { agentDiscovery } from './scripts/agent-discovery.ts';
 import { inlineSiteCss } from './scripts/inline-site-css.ts';
+import { sitePagePaths } from './scripts/site-paths.ts';
 import { sitemap } from './scripts/sitemap.ts';
+import { staticPages } from './scripts/static-pages.ts';
 import { webAnalyticsAsset } from './scripts/web-analytics-asset.ts';
+import { agentRoutes } from './worker/agent-config.ts';
+
+const workerFirstPaths = [
+  ...sitePagePaths,
+  ...sitePagePaths.filter((path) => path !== '/').map((path) => `${path}/`),
+  ...agentRoutes,
+  '/_analytics/config',
+];
 
 function browserCoverage(): Plugin {
   const source = fileURLToPath(new URL('./src/', import.meta.url));
@@ -43,8 +53,22 @@ export default defineConfig(({ command, isPreview, mode }) => {
   return {
     plugins: [
       react(),
-      e2e ? browserCoverage() : cloudflare(),
+      e2e
+        ? browserCoverage()
+        : cloudflare({
+            config: (config) => ({
+              ...config,
+              worker: {
+                ...config.worker,
+                assets: {
+                  ...config.worker.assets,
+                  runWorkerFirst: workerFirstPaths,
+                },
+              },
+            }),
+          }),
       inlineSiteCss(),
+      staticPages(),
       agentDiscovery(),
       sitemap(),
       webAnalyticsAsset(),
