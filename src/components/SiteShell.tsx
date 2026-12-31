@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   Link,
   Outlet,
@@ -10,6 +10,7 @@ import { siGithub, siQiita, siSpeakerdeck, siX } from 'simple-icons';
 import avatar64 from '../assets/avatars/asari-avatar-64.webp?no-inline';
 import avatar96 from '../assets/avatars/asari-avatar-96.webp?no-inline';
 import { profile, socialLinks } from '../content/site';
+import { usePublications } from '../model/usePublications';
 
 const navigation = [
   { to: '/projects', label: 'Projects' },
@@ -60,8 +61,19 @@ export function SiteHeader() {
 }
 
 export function SiteFooter() {
+  const footer = useRef<HTMLElement>(null);
+  const { status } = usePublications();
+
+  useLayoutEffect(() => {
+    if (status === 'loading') return;
+    // Updating the archive can push the focused link below the viewport.
+    footer.current
+      ?.querySelector('a:focus-visible')
+      ?.scrollIntoView({ block: 'nearest' });
+  }, [status]);
+
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" ref={footer}>
       <div className="container footer-inner">
         <span className="footer-name">{profile.name}</span>
         <nav aria-label="ソーシャルリンク">
