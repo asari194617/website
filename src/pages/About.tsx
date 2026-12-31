@@ -8,7 +8,7 @@ export default function About() {
   return (
     <div className="container page reading">
       <PageTitle title="About | asari" />
-      <PageIntro title="About" />
+      <PageIntro title="About" titleLang="en" />
       <section className="reading-section" aria-labelledby="profile-heading">
         <h2 id="profile-heading">{profile.name}</h2>
         <p>{profile.role}</p>
@@ -26,7 +26,9 @@ export default function About() {
         </dl>
       </section>
       <section className="reading-section" aria-labelledby="experience-heading">
-        <h2 id="experience-heading">Experience</h2>
+        <h2 id="experience-heading" lang="en">
+          Experience
+        </h2>
         <ul className="timeline">
           {experience.map(({ period, title, description }) => (
             <li key={title}>
@@ -40,7 +42,9 @@ export default function About() {
         </ul>
       </section>
       <section className="reading-section" aria-labelledby="talks-heading">
-        <h2 id="talks-heading">Talks & Awards</h2>
+        <h2 id="talks-heading" lang="en">
+          Talks & Awards
+        </h2>
         <PublicationList items={talksAndAwards} />
       </section>
       <section className="reading-section" aria-labelledby="events-heading">

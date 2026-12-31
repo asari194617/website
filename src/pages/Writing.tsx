@@ -17,7 +17,7 @@ export function Writing() {
   return (
     <div className="container page reading">
       <PageTitle title="Writing & Talks | asari" />
-      <PageIntro title="Writing & Talks" />
+      <PageIntro title="Writing & Talks" titleLang="en" />
       <p role="status">{announcement}</p>
       <PublicationList items={latestPublications(Infinity, items)} />
     </div>

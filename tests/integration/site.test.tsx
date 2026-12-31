@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/App';
+import { projects } from '../../src/content/projects';
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -24,6 +25,40 @@ function renderSite(path = '/') {
 }
 
 describe('portfolio routes', () => {
+  it.each([
+    ['/', 'Writing & Talks'],
+    ['/about', 'Talks & Awards'],
+    ['/writing', 'Writing & Talks'],
+  ])('marks the English heading on %s', async (path, name) => {
+    renderSite(path);
+    expect(await screen.findByRole('heading', { name })).toHaveAttribute(
+      'lang',
+      'en',
+    );
+  });
+
+  it('links to all projects in either direction without opening the index', async () => {
+    const user = userEvent.setup();
+    renderSite();
+    const titles = projects.map(({ title }) => title);
+    await user.click(screen.getByRole('link', { name: titles[0] }));
+    await screen.findByRole('heading', { level: 1, name: titles[0] });
+    expect(screen.queryByRole('link', { name: /前の作品/ })).toBeNull();
+    for (const title of titles.slice(1)) {
+      await user.click(screen.getByRole('link', { name: `次の作品 ${title}` }));
+      expect(
+        screen.getByRole('heading', { level: 1, name: title }),
+      ).toBeVisible();
+    }
+    expect(screen.queryByRole('link', { name: /次の作品/ })).toBeNull();
+    for (const title of titles.slice(0, -1).reverse()) {
+      await user.click(screen.getByRole('link', { name: `前の作品 ${title}` }));
+      expect(
+        screen.getByRole('heading', { level: 1, name: title }),
+      ).toBeVisible();
+    }
+  });
+
   it('links featured projects to their details and focuses the route landmark', async () => {
     const user = userEvent.setup();
     renderSite();
