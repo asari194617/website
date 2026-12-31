@@ -51,9 +51,55 @@ it.each(['/writing', '/%77riting'])(
     expect(
       screen.getByRole('link', { name: /新着の検証用記事/ }),
     ).toBeVisible();
-    expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    expect(screen.getByRole('status')).toHaveTextContent(
+      '記事・登壇の一覧を取得しました。',
+    );
   },
 );
+
+it('keeps the focused footer link in view when the archive arrives', async () => {
+  const response = delayResponse();
+  vi.stubGlobal('fetch', vi.fn().mockReturnValue(response.promise));
+  const user = userEvent.setup();
+  renderSite('/writing');
+  const github = screen.getByRole('link', { name: 'GitHub' });
+  github.scrollIntoView = vi.fn();
+  screen.getByRole('link', { name: /宿題と日直を管理する/ }).focus();
+  await user.tab();
+  expect(github).toHaveFocus();
+
+  await act(async () => {
+    response.resolve(Response.json({ items: [article] }));
+  });
+  expect(screen.getByText(article.title)).toBeVisible();
+  expect(github).toHaveFocus();
+  expect(github.scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+});
+
+it('announces a replacement initial load but stays quiet on subsequent refreshes', async () => {
+  const first = delayResponse();
+  const retry = delayResponse();
+  const refresh = delayResponse();
+  vi.stubGlobal(
+    'fetch',
+    vi
+      .fn()
+      .mockReturnValueOnce(first.promise)
+      .mockReturnValueOnce(retry.promise)
+      .mockReturnValueOnce(refresh.promise),
+  );
+  const user = userEvent.setup();
+  renderSite('/writing');
+  const writing = screen.getByRole('link', { name: 'Writing' });
+  const status = screen.getByRole('status');
+
+  await user.click(writing);
+  await act(async () => retry.resolve(Response.json({ items: [article] })));
+  expect(status).toHaveTextContent('記事・登壇の一覧を取得しました。');
+  await user.click(writing);
+  await act(async () => refresh.resolve(Response.json({ items: [] })));
+  expect(status).toBeEmptyDOMElement();
+});
 
 it('keeps the home archive visible during navigation and after a refresh error', async () => {
   const refresh = delayResponse();
@@ -113,6 +159,7 @@ it('defers a Writing refresh that removes the focused article until focus leaves
   });
   expect(original).toHaveFocus();
   expect(original).toHaveAttribute('href', article.url);
+  expect(screen.getByRole('status')).toBeEmptyDOMElement();
   expect(screen.queryByText(replacement.title)).not.toBeInTheDocument();
 
   await user.tab({ shift: true });
