@@ -9,31 +9,6 @@ interface Bindings {
 
 type CloudflareRequest = Request & { cf?: { country?: string } };
 
-async function serveAsset(request: Request, env: Bindings, url: URL) {
-  const asset = await env.ASSETS.fetch(request);
-  if (
-    asset.status !== 404 ||
-    !request.headers.get('Accept')?.includes('text/html') ||
-    /^\/\.well-known(?:\/|$)/.test(url.pathname)
-  ) {
-    return asset;
-  }
-
-  const html = await env.ASSETS.fetch(
-    new Request(new URL('/', url), { method: request.method }),
-  );
-  if (!html.ok) return asset;
-
-  // Let the client render its existing NotFound route at the requested URL.
-  const response = new Response(html.body, {
-    status: 404,
-    headers: html.headers,
-  });
-  response.headers.set('Cache-Control', 'no-store');
-  response.headers.delete('ETag');
-  return response;
-}
-
 // Match the existing Web Analytics exclusion for the EEA, UK, and Switzerland.
 const excludedCountries = new Set(
   'AT BE BG CH CY CZ DE DK EE ES FI FR GB GR HR HU IE IS IT LI LT LU LV MT NL NO PL PT RO SE SI SK'.split(
@@ -52,7 +27,7 @@ export default {
       }
 
       const renderMarkdown = markdownPage(url.pathname);
-      if (!renderMarkdown) return serveAsset(request, env, url);
+      if (!renderMarkdown) return env.ASSETS.fetch(request);
 
       if (requestsMarkdown(request.headers.get('Accept'))) {
         return new Response(

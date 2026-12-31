@@ -91,17 +91,22 @@ describe('page negotiation', () => {
   );
 
   it.each(['/blog/about-this-site', '/projects/nonexistent', '/404.html'])(
-    'serves the site error view with HTTP 404 at %s',
+    'passes through the asset 404 for browser requests to %s',
     async (path) => {
-      const response = await requestPage(path, 'text/html');
-      expect(response.status).toBe(404);
-      expect(response.headers.get('Content-Type')).toBe('text/html');
-      expect(response.headers.get('Cache-Control')).toBe('no-store');
-      expect(response.headers.get('ETag')).toBeNull();
-      expect(await response.text()).toBe('<!doctype html>');
-      const head = await requestPage(path, 'text/html', 'HEAD');
-      expect(head.status).toBe(404);
-      expect(await head.text()).toBe('');
+      for (const method of ['GET', 'HEAD']) {
+        const asset = new Response(method === 'HEAD' ? null : 'Not Found', {
+          status: 404,
+          headers: { 'Content-Type': 'text/plain' },
+        });
+        site.ASSETS.fetch.mockResolvedValueOnce(asset);
+
+        expect(await requestPage(path, 'text/html', method)).toBe(asset);
+      }
+
+      expect(site.ASSETS.fetch).toHaveBeenCalledTimes(2);
+      for (const [request] of site.ASSETS.fetch.mock.calls) {
+        expect(new URL(request.url).pathname).toBe(path);
+      }
     },
   );
 
