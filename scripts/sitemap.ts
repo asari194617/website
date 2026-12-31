@@ -1,21 +1,16 @@
 import type { Plugin } from 'vite';
-import { projects } from '../src/content/projects.ts';
+import { sitePagePaths } from './site-paths.ts';
 
 const sitemapFile = 'sitemap.xml';
 const siteOrigin = 'https://asari194617.com';
 
 export function sitemap(): Plugin {
-  const paths = [
-    '/',
-    '/about',
-    '/projects',
-    '/writing',
-    ...projects.map(({ slug }) => `/projects/${encodeURIComponent(slug)}`),
-  ];
   const xml = [
     '<?xml version="1.0" encoding="UTF-8"?>',
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-    ...paths.map((path) => `  <url><loc>${siteOrigin}${path}</loc></url>`),
+    ...sitePagePaths.map(
+      (path) => `  <url><loc>${siteOrigin}${path}</loc></url>`,
+    ),
     '</urlset>',
     '',
   ].join('\n');

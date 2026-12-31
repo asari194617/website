@@ -6,8 +6,7 @@ export default defineConfig({
     compatibilityDate: '2026-12-26',
     entrypoint: './worker/index.ts',
     assets: {
-      notFoundHandling: 'none',
-      runWorkerFirst: ['/'],
+      notFoundHandling: '404-page',
     },
     env: {
       ASSETS: { type: 'assets' },

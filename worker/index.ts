@@ -46,9 +46,11 @@ export default {
         );
       }
 
-      const asset = await env.ASSETS.fetch(
-        new Request(new URL('/', url), request),
-      );
+      // The per-route HTML files are emitted by the production build.
+      const assetRequest = import.meta.env.DEV
+        ? new Request(new URL('/', url), request)
+        : request;
+      const asset = await env.ASSETS.fetch(assetRequest);
       const response = new Response(asset.body, asset);
       const vary = response.headers
         .get('Vary')
