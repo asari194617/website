@@ -44,6 +44,7 @@ export function Home() {
         <SectionHeading
           id="selected-title"
           title="Projects"
+          titleLang="en"
           link={{ to: '/projects', label: 'すべてのプロジェクト' }}
         />
         <ProjectList projects={featuredProjects()} />
@@ -53,6 +54,7 @@ export function Home() {
         <SectionHeading
           id="recent-title"
           title="Writing & Talks"
+          titleLang="en"
           link={{ to: '/writing', label: '記事・登壇一覧' }}
         />
         <PublicationList items={latestPublications(3, items)} />

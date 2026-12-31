@@ -6,7 +6,7 @@ export default function Projects() {
   return (
     <div className="container page">
       <PageTitle title="Projects | asari" />
-      <PageIntro title="Projects" />
+      <PageIntro title="Projects" titleLang="en" />
       <ProjectList projects={projects} heading="h2" />
     </div>
   );
